@@ -6,6 +6,7 @@ import '../services/orders_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/primary_button.dart';
 
 /// V10 - Butiran pesanan (Order detail — e.g. Toner pencetak)
 class PesananDetailScreen extends StatefulWidget {
@@ -25,6 +26,7 @@ class PesananDetailScreen extends StatefulWidget {
 class _PesananDetailScreenState extends State<PesananDetailScreen> {
   late final OrdersApi _ordersApi;
   late Future<Order?> _orderFuture;
+  bool _isAccepting = false;
 
   @override
   void initState() {
@@ -45,6 +47,30 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
     setState(() {
       _orderFuture = _loadOrder();
     });
+  }
+
+  Future<void> _acceptOrder(Order order) async {
+    setState(() => _isAccepting = true);
+    try {
+      final acceptedOrder = await _ordersApi.acceptOrder(order.id);
+      if (!mounted) return;
+      context.go(
+        '/pesanan/${acceptedOrder.id}/diterima',
+        extra: acceptedOrder,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is OrdersApiException
+                ? error.message
+                : 'Pesanan tidak dapat diterima.',
+          ),
+        ),
+      );
+      setState(() => _isAccepting = false);
+    }
   }
 
   @override
@@ -128,14 +154,11 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
               ),
               if (order.status == 'Pesanan baharu') ...[
                 const SizedBox(height: AppSpacing.lg),
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(AppSpacing.lg),
-                    child: Text(
-                      'Pengesahan penerimaan pesanan belum tersedia.',
-                      style: TextStyle(color: AppColors.grey500),
-                    ),
-                  ),
+                PrimaryButton(
+                  label: _isAccepting
+                      ? 'Sedang menerima pesanan...'
+                      : 'Terima pesanan',
+                  onPressed: _isAccepting ? null : () => _acceptOrder(order),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),

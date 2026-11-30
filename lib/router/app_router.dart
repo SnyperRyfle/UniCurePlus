@@ -74,8 +74,10 @@ class AppRouter {
       ),
       GoRoute(
         path: '/pesanan/:id/diterima',
-        builder: (_, state) =>
-            PesananAcceptedScreen(orderId: state.pathParameters['id']!),
+        builder: (_, state) => PesananAcceptedScreen(
+          orderId: state.pathParameters['id']!,
+          order: state.extra is Order ? state.extra as Order : null,
+        ),
       ),
       GoRoute(
         path: '/profil',

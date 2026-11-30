@@ -9,8 +9,13 @@ import '../widgets/primary_button.dart';
 /// V19 - Pesanan diterima pembekal (Order accepted by supplier)
 class PesananAcceptedScreen extends StatelessWidget {
   final String orderId;
+  final Order? order;
 
-  const PesananAcceptedScreen({super.key, required this.orderId});
+  const PesananAcceptedScreen({
+    super.key,
+    required this.orderId,
+    this.order,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -45,18 +50,26 @@ class PesananAcceptedScreen extends StatelessWidget {
                 style: const TextStyle(color: AppColors.grey500, fontSize: 12)),
           ),
           const SizedBox(height: AppSpacing.xl),
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 children: [
-                  DetailRow(label: 'Item', value: 'Toner pencetak'),
-                  Divider(),
-                  DetailRow(label: 'Kuantiti', value: '6 unit'),
-                  Divider(),
+                  DetailRow(
+                    label: 'Item',
+                    value: order?.title ?? 'Toner pencetak',
+                  ),
+                  const Divider(),
+                  DetailRow(
+                    label: 'Kuantiti',
+                    value: '${order?.quantity ?? 6} unit',
+                  ),
+                  const Divider(),
                   DetailRow(
                       label: 'Jumlah pesanan',
-                      value: 'RM1,800.00',
+                      value: order == null
+                          ? 'RM1,800.00'
+                          : 'RM${order!.amount.toStringAsFixed(2)}',
                       emphasize: true),
                 ],
               ),

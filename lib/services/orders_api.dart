@@ -5,6 +5,15 @@ import 'package:http/http.dart' as http;
 import '../models/app_models.dart';
 import 'auth_session.dart';
 
+class OrdersApiException implements Exception {
+  final String message;
+
+  const OrdersApiException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class OrdersApi {
   OrdersApi({http.Client? client, AuthSession? session})
       : _client = client ?? http.Client(),
@@ -46,5 +55,57 @@ class OrdersApi {
       }
       return Order.fromJson(item);
     }).toList(growable: false);
+  }
+
+  Future<Order> acceptOrder(String orderId) async {
+    final response = await _client
+        .post(
+          _endpoint,
+          headers: {
+            'Content-Type': 'application/json',
+            ..._session.authorizationHeaders,
+          },
+          body: jsonEncode({'order_id': orderId.trim()}),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode != 200) {
+      Map<String, dynamic>? decoded;
+      try {
+        final value = jsonDecode(response.body);
+        if (value is Map<String, dynamic>) decoded = value;
+      } on FormatException {
+        decoded = null;
+      }
+      final message = decoded?['message'];
+      throw OrdersApiException(
+        message is String ? message : 'Pesanan tidak dapat diterima.',
+      );
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic> ||
+        decoded['success'] != true ||
+        decoded['data'] is! Map<String, dynamic>) {
+      throw const OrdersApiException('Jawapan penerimaan pesanan tidak sah.');
+    }
+
+    try {
+      final order = Order.fromJson(decoded['data'] as Map<String, dynamic>);
+      if (order.status != 'Diterima') {
+        throw const OrdersApiException(
+          'Status pesanan tidak dikemas kini kepada Diterima.',
+        );
+      }
+      return order;
+    } on FormatException {
+      throw const OrdersApiException(
+        'Maklumat pesanan daripada server tidak lengkap.',
+      );
+    } on TypeError {
+      throw const OrdersApiException(
+        'Maklumat pesanan daripada server tidak lengkap.',
+      );
+    }
   }
 }
