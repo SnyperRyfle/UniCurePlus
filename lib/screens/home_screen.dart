@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../data/dummy_data.dart';
+import '../services/auth_session.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
@@ -12,6 +13,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final companyName =
+    AuthSession.instance.credentials?.companyName ?? DummyData.company.name;
+
     return Scaffold(
       appBar: const BrandAppBar(),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
@@ -21,7 +25,7 @@ class HomeScreen extends StatelessWidget {
           const Text('Selamat datang',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: AppSpacing.xs),
-          Text(DummyData.company.name,
+          Text(companyName,
               style: const TextStyle(color: AppColors.grey500, fontSize: 13)),
           const SizedBox(height: AppSpacing.lg),
           LayoutBuilder(

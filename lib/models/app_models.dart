@@ -143,4 +143,24 @@ class CompanyProfile {
     required this.phone,
     required this.address,
   });
+
+factory CompanyProfile.fromJson(Map<String, dynamic> json) {
+    String optionalField(String key) {
+      final value = json[key];
+      if (value is String && value.trim().isNotEmpty) {
+        return value;
+      }
+      return '-';
+    }
+
+
+    return CompanyProfile(
+      name: optionalField('name'),
+      registrationNo: optionalField('registration_no'),
+      category: optionalField('category'),
+      email: optionalField('email'),
+      phone: optionalField('phone'),
+      address: optionalField('address'),
+    );
+}
 }

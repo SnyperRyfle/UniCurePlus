@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../data/dummy_data.dart';
+import '../models/app_models.dart';
 import '../services/auth_api.dart';
 import '../services/auth_session.dart';
+import '../services/company_profile_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
@@ -11,14 +12,32 @@ import '../widgets/primary_button.dart';
 
 /// V15 - Profil syarikat (Company profile)
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final CompanyProfileApi? companyProfileApi;
+  
+  const ProfileScreen({super.key, this.companyProfileApi});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  late final CompanyProfileApi _profileApi; //holding client and session for API calls
+  late Future<CompanyProfile> _profileFuture; // this code will hold the future for the profile data
   bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _profileApi = widget.companyProfileApi ?? CompanyProfileApi();
+    _profileFuture = _profileApi.fetchProfile();
+  }
+
+  //adding re-triggering fetch when pressed on cuba lagi
+  void _retry(){
+    setState(() {
+      _profileFuture = _profileApi.fetchProfile();
+    });
+  }
 
   Future<void> _logout() async {
     setState(() => _isLoggingOut = true);
@@ -35,11 +54,45 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const c = DummyData.company;
+    
     return Scaffold(
       appBar: const BrandAppBar(),
       bottomNavigationBar: const AppBottomNav(currentIndex: 4),
-      body: ListView(
+      body: FutureBuilder<CompanyProfile>(
+        future: _profileFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          } 
+          
+if (snapshot.hasError || !snapshot.hasData) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Gagal memuatkan profil syarikat.'),
+                    const SizedBox(height: AppSpacing.md),
+                    ElevatedButton(
+                      onPressed: _retry,
+                      child: const Text('Cuba lagi'),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    PrimaryButton(
+                      label:
+                          _isLoggingOut ? 'Sedang log keluar...' : 'Log keluar',
+                      icon: Icons.logout,
+                      onPressed: _isLoggingOut ? null : _logout,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final c = snapshot.data!;
+          return ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           const Text('Profil syarikat',
@@ -102,6 +155,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onPressed: _isLoggingOut ? null : _logout,
           ),
         ],
+      );
+        },
       ),
     );
   }
