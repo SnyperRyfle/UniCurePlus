@@ -23,6 +23,7 @@ class Invitation {
   final String closingDate;
   final String location;
   final InvitationStatus status;
+  final String eligibilityStatus;
 
   const Invitation({
     required this.id,
@@ -31,7 +32,46 @@ class Invitation {
     required this.closingDate,
     required this.location,
     required this.status,
+    this.eligibilityStatus = 'Layak',
   });
+
+  static InvitationStatus _parseStatus(String? raw) {
+    switch (raw?.toLowerCase()) {
+      case 'baru':
+        return InvitationStatus.baru;
+      case 'aktif':
+        return InvitationStatus.aktif;
+      case 'tutup':
+        return InvitationStatus.tutup;
+      default:
+        return InvitationStatus.baru;
+    }
+  }
+
+  //adding rows to be returned by invitation.php
+  factory Invitation.fromJson(Map<String, dynamic> json) {
+    final rawLocation = json['location'];
+    final rawClosing = json['closing_date'];
+    final rawEligibility = json['eligibility_status'];
+
+    return Invitation(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      agency: json['agency'] as String,
+      closingDate: rawClosing is String && rawClosing.trim().isNotEmpty
+          ? rawClosing
+          : '-',
+      location: rawLocation is String && rawLocation.trim().isNotEmpty
+          ? rawLocation
+          : '-',
+      status: _parseStatus(json['status'] as String?),
+      eligibilityStatus:
+          rawEligibility is String && rawEligibility.trim().isNotEmpty
+              ? rawEligibility
+              : 'invited',
+    );
+  }
+
 }
 
 class Tender {

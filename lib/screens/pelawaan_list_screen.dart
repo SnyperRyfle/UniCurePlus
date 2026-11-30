@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../data/dummy_data.dart';
 import '../models/app_models.dart';
+import '../services/invitations_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
@@ -9,29 +9,48 @@ import '../widgets/common_widgets.dart';
 
 /// V02 - Pelawaan (Invitations list with search + tabs)
 class PelawaanListScreen extends StatefulWidget {
-  const PelawaanListScreen({super.key});
+  final InvitationsApi? invitationsApi;
+
+  const PelawaanListScreen({super.key, this.invitationsApi});
 
   @override
   State<PelawaanListScreen> createState() => _PelawaanListScreenState();
 }
 
 class _PelawaanListScreenState extends State<PelawaanListScreen> {
+  late final InvitationsApi _invitationsApi;
+  late Future<List<Invitation>> _invitationsFuture;
   int _tab = 0; // 0 Semua, 1 Baru, 2 Tutup
   String _query = '';
 
   static const _tabs = ['Semua', 'Baru', 'Tutup'];
 
-  List<Invitation> get _filtered {
-    return DummyData.invitations.where((inv) {
-      final matchesTab = switch (_tab) {
-        1 => inv.status == InvitationStatus.baru,
-        2 => inv.status == InvitationStatus.tutup,
-        _ => true,
-      };
-      final matchesQuery = _query.isEmpty ||
-          inv.title.toLowerCase().contains(_query.toLowerCase()) ||
-          inv.agency.toLowerCase().contains(_query.toLowerCase());
-      return matchesTab && matchesQuery;
+  //fetching details from a MySQL database
+  @override
+  void initState() {
+    super.initState();
+    _invitationsApi = widget.invitationsApi ?? InvitationsApi();
+    _invitationsFuture = _invitationsApi.fetchInvitations();
+  }
+
+  //retry state in case the api fails
+  void _retry() {
+    setState(() {
+      _invitationsFuture = _invitationsApi.fetchInvitations();
+    });
+  }
+
+List<Invitation> _filter(List<Invitation> items) {
+    return items.where((inv) {
+      final matchesTab = _tab == 0 ||
+          (_tab == 1 && inv.status == InvitationStatus.baru) ||
+          (_tab == 2 && inv.status == InvitationStatus.tutup);
+      final q = _query.trim().toLowerCase();
+      final matchesSearch = q.isEmpty ||
+          inv.title.toLowerCase().contains(q) ||
+          inv.agency.toLowerCase().contains(q) ||
+          inv.id.toLowerCase().contains(q);
+      return matchesTab && matchesSearch;
     }).toList();
   }
 
@@ -84,27 +103,67 @@ class _PelawaanListScreenState extends State<PelawaanListScreen> {
             ),
           ),
           Expanded(
-            child: _filtered.isEmpty
-                ? const Center(
-                    child: Text('Tiada pelawaan',
-                        style: TextStyle(color: AppColors.grey500)),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    itemCount: _filtered.length,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(height: AppSpacing.md),
-                    itemBuilder: (context, i) {
-                      final inv = _filtered[i];
-                      return _InvitationCard(invitation: inv);
-                    },
-                  ),
+              child: FutureBuilder<List<Invitation>>(
+              future: _invitationsFuture,
+              builder: (context, snapshot) {
+                //loading state
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                //error state
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'Pelawaan tidak dapat dimuat daripada server.',
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          TextButton(
+                            onPressed: _retry,
+                            child: const Text('Cuba lagi'),
+             ),
+           ],
+          ),
+        ),
+      );
+  }
+                // 3. Empty state
+                final filtered = _filter(snapshot.data ?? const <Invitation>[]);
+                if (filtered.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'Tiada pelawaan',
+                      style: TextStyle(color: AppColors.grey500),
+                    ),
+                  );
+                }
+
+                // 4. Data ready
+                return ListView.separated(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.md),
+                  itemBuilder: (context, i) {
+                    final inv = filtered[i];
+                    return _InvitationCard(invitation: inv);
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 }
+
 
 class _InvitationCard extends StatelessWidget {
   final Invitation invitation;
