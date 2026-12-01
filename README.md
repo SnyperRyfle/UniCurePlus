@@ -157,6 +157,7 @@ Authorization: Bearer <token>
 | --- | --- | --- |
 | POST | `/uitm_api/auth.php` | Supplier login |
 | DELETE | `/uitm_api/auth.php` | Invalidate the current bearer token |
+| GET | `/uitm_api/dashboard.php` | Load authenticated supplier dashboard summary |
 | GET | `/uitm_api/orders.php` | List orders for the authenticated supplier |
 | GET | `/uitm_api/invoices.php` | List invoices for the authenticated supplier |
 | POST | `/uitm_api/invoices.php` | Create an invoice for an owned order |

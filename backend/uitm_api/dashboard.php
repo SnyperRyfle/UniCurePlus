@@ -1,0 +1,104 @@
+<?php
+
+require_once __DIR__ . '/api_bootstrap.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    apiRespond(405, ['success' => false, 'message' => 'Method not allowed']);
+}
+
+try {
+    $pdo = apiDatabase();
+    $user = apiRequireSupplier($pdo);
+    $companyId = $user['company_id'];
+
+    $companyQuery = $pdo->prepare(
+        'SELECT name, registration_no AS ssm_no
+         FROM company_profiles
+         WHERE id = :company_id
+         LIMIT 1'
+    );
+    $companyQuery->execute(['company_id' => $companyId]);
+    $company = $companyQuery->fetch();
+
+    if (!$company) {
+        apiRespond(404, ['success' => false, 'message' => 'Company profile not found']);
+    }
+
+    $countQueries = [
+        'active_invitations' => "SELECT COUNT(DISTINCT i.id)
+            FROM invitations i
+            INNER JOIN invitation_vendors iv ON iv.invitation_id = i.id
+            WHERE iv.company_id = :company_id AND i.status = 'aktif'",
+        'submitted_tenders' => "SELECT COUNT(*)
+            FROM tenders
+            WHERE company_id = :company_id
+              AND status IN ('Dihantar', 'Berjaya')",
+        'new_orders' => "SELECT COUNT(*)
+            FROM orders
+            WHERE company_id = :company_id AND status = 'Pesanan baharu'",
+        'unpaid_invoices' => "SELECT COUNT(*)
+            FROM invoices i
+            INNER JOIN orders o ON o.id = i.order_ref
+            WHERE o.company_id = :company_id AND i.status <> 'Dibayar'",
+    ];
+
+    $counts = [];
+    foreach ($countQueries as $name => $query) {
+        $statement = $pdo->prepare($query);
+        $statement->execute(['company_id' => $companyId]);
+        $counts[$name] = (int) $statement->fetchColumn();
+    }
+
+    $activityQuery = $pdo->prepare(
+        "SELECT type, id, title, status, reference, created_at, amount, invitation_id
+         FROM (
+             SELECT 'tender' AS type,
+                    id,
+                    title,
+                    status,
+                    id AS reference,
+                    created_at,
+                    amount,
+                    invitation_id
+             FROM tenders
+             WHERE company_id = :tender_company_id
+
+             UNION ALL
+
+             SELECT 'order' AS type,
+                    id,
+                    title,
+                    status,
+                    po_number AS reference,
+                    created_at,
+                    amount,
+                    NULL AS invitation_id
+             FROM orders
+             WHERE company_id = :order_company_id
+         ) AS activities
+         ORDER BY created_at DESC
+         LIMIT 3"
+    );
+    $activityQuery->execute([
+        'tender_company_id' => $companyId,
+        'order_company_id' => $companyId,
+    ]);
+    $activities = $activityQuery->fetchAll();
+
+    foreach ($activities as &$activity) {
+        $activity['amount'] = (float) $activity['amount'];
+    }
+    unset($activity);
+
+    echo json_encode([
+        'success' => true,
+        'data' => [
+            'company' => $company,
+            'counts' => $counts,
+            'recent_activities' => $activities,
+        ],
+    ]);
+} catch (Throwable $error) {
+    error_log($error->getMessage());
+    apiRespond(500, ['success' => false, 'message' => 'Could not load dashboard']);
+}

@@ -1,119 +1,258 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../data/dummy_data.dart';
-import '../services/auth_session.dart';
+import '../models/app_models.dart';
+import '../models/dashboard_summary.dart';
+import '../services/dashboard_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
 
 /// V01 - Utama (Home / Dashboard)
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  final DashboardApi? dashboardApi;
+
+  const HomeScreen({super.key, this.dashboardApi});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final DashboardApi _dashboardApi;
+  late Future<DashboardSummary> _dashboardFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _dashboardApi = widget.dashboardApi ?? DashboardApi();
+    _dashboardFuture = _dashboardApi.fetchDashboardSummary();
+  }
+
+  void _retry() {
+    setState(() {
+      _dashboardFuture = _dashboardApi.fetchDashboardSummary();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final companyName =
-    AuthSession.instance.credentials?.companyName ?? DummyData.company.name;
-
     return Scaffold(
       appBar: const BrandAppBar(),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          const Text('Selamat datang',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: AppSpacing.xs),
-          Text(companyName,
-              style: const TextStyle(color: AppColors.grey500, fontSize: 13)),
-          const SizedBox(height: AppSpacing.lg),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              const spacing = AppSpacing.md;
-              final isWide = constraints.maxWidth >= 720;
-              final cardWidth = isWide
-                  ? (constraints.maxWidth - spacing * 2) / 3
-                  : (constraints.maxWidth - spacing) / 2;
-              final unreadCount =
-                  DummyData.notifications.where((item) => item.unread).length;
-              final cards = [
-                SizedBox(
-                  width: cardWidth,
-                  child: _StatCard(
-                    value: '1',
-                    label: 'Pelawaan terbuka',
-                    onTap: () => context.go('/pelawaan'),
-                  ),
-                ),
-                SizedBox(
-                  width: cardWidth,
-                  child: _StatCard(
-                    value: '1',
-                    label: 'Tawaran aktif',
-                    onTap: () => context.go('/tawaran-saya'),
-                  ),
-                ),
-                SizedBox(
-                  width: isWide ? cardWidth : constraints.maxWidth,
-                  child: _InboxCard(
-                    unreadCount: unreadCount,
-                    onTap: () => context.push('/notifikasi'),
-                  ),
-                ),
-              ];
+      body: FutureBuilder<DashboardSummary>(
+        future: _dashboardFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-              return Wrap(
-                spacing: spacing,
-                runSpacing: spacing,
-                children: cards,
-              );
-            },
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          const SectionLabel('Tarikh tutup terdekat'),
-          Card(
-            child: ListTile(
-              title: const Text('Bekalan kertas A4',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('18 Okt 2026 · 12:00 tengah hari'),
-              trailing: const StatusPill(label: 'Baru'),
-              onTap: () => context.go('/pelawaan/INV-CONTOH-001'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Row(
-            children: [
-              const Expanded(child: SectionLabel('Status pesanan')),
-              TextButton(
-                onPressed: () => context.go('/pesanan'),
-                child: const Text('Lihat semua'),
+          if (snapshot.hasError) {
+            final error = snapshot.error;
+            final message = error is DashboardApiException
+                ? error.message
+                : 'Dashboard tidak dapat dimuat daripada server.';
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(message, textAlign: TextAlign.center),
+                    const SizedBox(height: AppSpacing.md),
+                    TextButton(
+                      onPressed: _retry,
+                      child: const Text('Cuba lagi'),
+                    ),
+                  ],
+                ),
               ),
-            ],
-          ),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  title: const Text('Toner pencetak',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('PO-CONTOH-018 · RM1,800.00'),
-                  trailing: const StatusPill(label: 'Baharu'),
-                  onTap: () => context.go('/pesanan/PO-CONTOH-018'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  title: const Text('Bekalan kertas A4',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: const Text('PO-CONTOH-015 · RM2,308.00'),
-                  trailing: const StatusPill(label: 'Diterima'),
-                  onTap: () => context.go('/pesanan/PO-CONTOH-015'),
-                ),
-              ],
-            ),
-          ),
-        ],
+            );
+          }
+
+          final summary = snapshot.data;
+          if (summary == null) {
+            return const Center(child: Text('Dashboard tidak tersedia.'));
+          }
+          return _buildDashboard(context, summary);
+        },
       ),
+    );
+  }
+
+  Widget _buildDashboard(BuildContext context, DashboardSummary summary) {
+    final unreadCount =
+        DummyData.notifications.where((item) => item.unread).length;
+
+    return ListView(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [
+        const Text(
+          'Selamat datang',
+          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          summary.companyName,
+          style: const TextStyle(color: AppColors.grey500, fontSize: 13),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'SSM: ${summary.ssmNo}',
+          style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+        ),
+        const SizedBox(height: AppSpacing.lg),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const spacing = AppSpacing.md;
+            final isWide = constraints.maxWidth >= 720;
+            final cardWidth = isWide
+                ? (constraints.maxWidth - spacing * 2) / 3
+                : (constraints.maxWidth - spacing) / 2;
+            final cards = [
+              SizedBox(
+                width: cardWidth,
+                child: _StatCard(
+                  value: '${summary.activeInvitations}',
+                  label: 'Pelawaan terbuka',
+                  onTap: () => context.go('/pelawaan'),
+                ),
+              ),
+              SizedBox(
+                width: cardWidth,
+                child: _StatCard(
+                  value: '${summary.submittedTenders}',
+                  label: 'Tawaran aktif',
+                  onTap: () => context.go('/tawaran-saya'),
+                ),
+              ),
+              SizedBox(
+                width: cardWidth,
+                child: _StatCard(
+                  value: '${summary.newOrders}',
+                  label: 'Pesanan baharu',
+                  onTap: () => context.go('/pesanan'),
+                ),
+              ),
+              SizedBox(
+                width: cardWidth,
+                child: _StatCard(
+                  value: '${summary.unpaidInvoices}',
+                  label: 'Invois belum dibayar',
+                  onTap: () => context.go('/invois'),
+                ),
+              ),
+              SizedBox(
+                width: isWide ? cardWidth : constraints.maxWidth,
+                child: _InboxCard(
+                  unreadCount: unreadCount,
+                  onTap: () => context.push('/notifikasi'),
+                ),
+              ),
+            ];
+
+            return Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: cards,
+            );
+          },
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const SectionLabel('Tarikh tutup terdekat'),
+        Card(
+          child: ListTile(
+            title: const Text(
+              'Bekalan kertas A4',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text('18 Okt 2026 · 12:00 tengah hari'),
+            trailing: const StatusPill(label: 'Baru'),
+            onTap: () => context.go('/pelawaan/INV-CONTOH-001'),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        Row(
+          children: [
+            const Expanded(child: SectionLabel('Aktiviti terkini')),
+            TextButton(
+              onPressed: () => context.go('/pesanan'),
+              child: const Text('Lihat semua'),
+            ),
+          ],
+        ),
+        Card(
+          child: summary.recentActivities.isEmpty
+              ? const Padding(
+                  padding: EdgeInsets.all(AppSpacing.lg),
+                  child: Center(
+                    child: Text(
+                      'Tiada aktiviti terkini',
+                      style: TextStyle(color: AppColors.grey500),
+                    ),
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (var index = 0;
+                        index < summary.recentActivities.length;
+                        index++) ...[
+                      if (index > 0) const Divider(height: 1),
+                      _RecentActivityTile(
+                        activity: summary.recentActivities[index],
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecentActivityTile extends StatelessWidget {
+  final RecentActivityItem activity;
+
+  const _RecentActivityTile({required this.activity});
+
+  String get _displayDate {
+    final date = DateTime.tryParse(activity.createdAt);
+    if (date == null) return activity.createdAt;
+    return '${date.day.toString().padLeft(2, '0')}/'
+        '${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
+  void _open(BuildContext context) {
+    if (activity.type == 'tender') {
+      context.go(
+        '/tawaran/rekod',
+        extra: Tender(
+          id: activity.id,
+          title: activity.title,
+          invitationId: activity.invitationId,
+          submittedDate: _displayDate,
+          amount: activity.amount,
+          status: activity.status,
+        ),
+      );
+      return;
+    }
+
+    context.go('/pesanan/${activity.id}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: Text(
+        activity.title,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text('${activity.reference} · $_displayDate'),
+      trailing: StatusPill(label: activity.status),
+      onTap: () => _open(context),
     );
   }
 }
@@ -136,13 +275,16 @@ class _StatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(value,
-                  style: const TextStyle(
-                      fontSize: 28, fontWeight: FontWeight.w800)),
+              Text(
+                value,
+                style:
+                    const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: AppSpacing.xs),
-              Text(label,
-                  style:
-                      const TextStyle(color: AppColors.grey500, fontSize: 12)),
+              Text(
+                label,
+                style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+              ),
             ],
           ),
         ),
