@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/dummy_data.dart';
 import '../../models/app_models.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/brand_app_bar.dart';
@@ -12,60 +13,87 @@ class TenderDeliveryRecordScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final extra = GoRouterState.of(context).extra;
+    final tender = extra is Tender ? extra : DummyData.tenders.first;
+    final isSubmitted =
+        tender.status == 'Dihantar' || tender.status == 'Berjaya';
+    final isAwarded = tender.status == 'Berjaya';
+
     return Scaffold(
-      appBar: const BrandAppBar(showBack: true),
+      appBar: BrandAppBar(showBack: true,
+      onBack: () => context.go('/tawaran-saya'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
+      children: [  
+        Row(
         children: [
-          const Text('Rekod penghantaran',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          const Expanded(
+          child: Text(
+            'Rekod penghantaran',
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              ),
+            ),
+           StatusPill(label: tender.status),
+          ],
+        ),
           const SizedBox(height: AppSpacing.xs),
-          const Text('INV-CONTOH-001',
-              style: TextStyle(color: AppColors.grey500, fontSize: 12)),
+Text(
+            tender.invitationId ?? tender.id,
+            style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+          ),
           const SizedBox(height: AppSpacing.lg),
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 children: [
-                  DetailRow(label: 'Nama tawaran', value: 'Bekalan kertas A4'),
-                  Divider(),
-                  DetailRow(label: 'Kuantiti', value: '50 rim'),
-                  Divider(),
+                  // CHANGED (was: hardcoded 'Bekalan kertas A4' / 'TWR-CONTOH-011' / 'RM2,308.00'): use live tender fields
+                  DetailRow(label: 'Nama tawaran', value: tender.title),
+                  const Divider(),
+                  DetailRow(label: 'No. tawaran', value: tender.id),
+                  const Divider(),
                   DetailRow(
-                      label: 'Jumlah tawaran',
-                      value: 'RM2,308.00',
-                      emphasize: true),
+                    label: 'Jumlah tawaran',
+                    value: 'RM${tender.amount.toStringAsFixed(2)}',
+                    emphasize: true,
+                  ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const SectionLabel('Status penghantaran'),
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              // CHANGED (was: hardcoded dates & done flags): drive timeline from tender.status & submittedDate
               child: StatusTimeline(
                 steps: [
                   TimelineStep(
                     title: 'Tawaran disediakan',
-                    subtitle: '14 Okt 2026 · 08:30 pagi',
+                    subtitle: tender.submittedDate,
                     done: true,
                   ),
                   TimelineStep(
                     title: 'Tawaran dihantar',
-                    subtitle: '14 Okt 2026 · 09:00 pagi',
-                    done: true,
+                    subtitle:
+                        isSubmitted ? tender.submittedDate : 'Belum dihantar',
+                    done: isSubmitted,
                   ),
                   TimelineStep(
                     title: 'Penilaian',
-                    subtitle: 'Dalam proses',
-                    done: false,
+                    subtitle: isAwarded
+                        ? 'Selesai'
+                        : isSubmitted
+                            ? 'Dalam proses'
+                            : 'Menunggu penghantaran',
+                    done: isAwarded,
                   ),
                   TimelineStep(
                     title: 'Keputusan',
-                    subtitle: 'Menunggu',
-                    done: false,
+                    subtitle: isAwarded ? 'Berjaya' : 'Menunggu',
+                    done: isAwarded,
                   ),
                 ],
               ),

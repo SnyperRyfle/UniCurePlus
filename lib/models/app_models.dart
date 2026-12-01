@@ -77,6 +77,7 @@ class Invitation {
 class Tender {
   final String id;
   final String title;
+  final String? invitationId;
   final String submittedDate;
   final double amount;
   final String status; // e.g. "Dihantar", "Draf", "Berjaya"
@@ -84,10 +85,24 @@ class Tender {
   const Tender({
     required this.id,
     required this.title,
+    this.invitationId,
     required this.submittedDate,
     required this.amount,
     required this.status,
   });
+
+factory Tender.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['submitted_date'];
+    return Tender(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      invitationId: json['invitation_id'] as String?,
+      submittedDate:
+          rawDate is String && rawDate.trim().isNotEmpty ? rawDate : '-',
+      amount: (json['amount'] as num).toDouble(),
+      status: json['status'] as String,
+    );
+  }
 }
 
 class Order {

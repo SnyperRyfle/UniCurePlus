@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../models/app_models.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/primary_button.dart';
@@ -10,15 +11,20 @@ class TenderSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final extra = GoRouterState.of(context).extra;
+    final tender = extra is Tender ? extra : null;
+    final refId = tender?.invitationId ?? tender?.id ?? 'INV-CONTOH-001';
+    final dateText = tender?.submittedDate ?? '14 Okt 2026';
+
     return Scaffold(
       appBar: const BrandAppBar(),
       body: SuccessView(
         title: 'Tawaran dihantar',
-        subtitle: 'INV-CONTOH-001\n14 Okt 2026 · Tawaran memenuhi penilaian',
+        subtitle: '$refId\n$dateText · Tawaran memenuhi penilaian',
         actions: [
           PrimaryButton(
             label: 'Lihat maklumat',
-            onPressed: () => context.go('/tawaran/rekod'),
+            onPressed: () => context.go('/tawaran/rekod', extra: tender),
           ),
           const SizedBox(height: 12),
           SecondaryButton(

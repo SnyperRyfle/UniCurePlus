@@ -91,7 +91,9 @@ class AppRouter {
       // ---- Tender creation wizard ----
       GoRoute(
         path: '/tawaran/baru/spesifikasi',
-        builder: (_, __) => const TenderSpecScreen(),
+        builder: (_, state) => TenderSpecScreen(
+          invitationId: state.uri.queryParameters['inv'],
+        ),
       ),
       GoRoute(
         path: '/tawaran/baru/harga',

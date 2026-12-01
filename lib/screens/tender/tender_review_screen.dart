@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/tender_draft_store.dart';
+import '../../services/tenders_api.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/primary_button.dart';
@@ -7,71 +9,137 @@ import 'tender_step_scaffold.dart';
 
 /// V07 - Tawaran: Semak & hantar (step 4 of 4)
 class TenderReviewScreen extends StatefulWidget {
-  const TenderReviewScreen({super.key});
+  final TendersApi? tendersApi;
+
+  const TenderReviewScreen({super.key, this.tendersApi});
 
   @override
   State<TenderReviewScreen> createState() => _TenderReviewScreenState();
 }
 
 class _TenderReviewScreenState extends State<TenderReviewScreen> {
+  final _draft = TenderDraftStore.instance;
+  late final TendersApi _tendersApi;
   bool _agreed = false;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _tendersApi = widget.tendersApi ?? TendersApi();
+  }
+
+  //adding a post tender to post tenders php, reset and naviagate to the tender
+  Future<void> _submitTender() async {
+    if (!_agreed || _isSubmitting) return;
+    setState(() => _isSubmitting = true);
+
+    try{
+      final createdTender = await _tendersApi.submitTender(
+        invitationId: _draft.invitationId,
+        amount: _draft.totalAmount,
+        status: 'Dihantar',
+      );
+      _draft.reset();
+      if (!mounted) return;
+      context.go('/tawaran/berjaya', extra: createdTender);
+    } on TendersApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message)),
+      );
+      setState(() => _isSubmitting = false);
+     }
+  }
+
 
   @override
   Widget build(BuildContext context) {
+    final docs = _draft.documents;
+
     return TenderStepScaffold(
       stepIndex: 3,
       title: 'Semak & hantar',
       onBack: () => context.go('/tawaran/baru/dokumen'),
       content: [
         const SectionLabel('Maklumat tawaran'),
-        const Card(
+        Card(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                DetailRow(label: 'Nama pelawaan', value: 'Bekalan kertas A4'),
+                DetailRow(
+                  label: 'Nama pelawaan', 
+                  value: _draft.invitationTitle,
+                  ),
                 Divider(),
-                DetailRow(label: 'No. pelawaan', value: 'INV-CONTOH-001'),
+                DetailRow(
+                  label: 'No. pelawaan', 
+                  value: _draft.invitationId,
+                  ),
                 Divider(),
-                DetailRow(label: 'Tarikh tutup', value: '18 Okt 2026'),
+                DetailRow(
+                  label: 'Tarikh tutup', 
+                  value: _draft.closingDate,
+                  ),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Spesifikasi'),
-        const Card(
+        Card(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                DetailRow(label: 'Item', value: 'Kertas A4 80gsm · putih'),
+                DetailRow(label: 'Item', value: _draft.specification),
                 Divider(),
-                DetailRow(label: 'Kuantiti', value: '50 rim'),
+                DetailRow(label: 'Kuantiti', value: '${_draft.quantity} rim'),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Harga tawaran'),
-        const Card(
+        Card(
           child: Padding(
             padding: EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                DetailRow(label: 'Harga seunit', value: 'RM23.00'),
+                DetailRow(
+                  label: 'Harga seunit', 
+                  value: 'RM${_draft.unitPrice.toStringAsFixed(2)}'
+                  ),
                 Divider(),
-                DetailRow(label: 'Jumlah', value: 'RM1,150.00'),
+                DetailRow(
+                  label: 'Jumlah', 
+                  value: 'RM${_draft.totalAmount.toStringAsFixed(2)}',
+                  emphasize: true,
+                  ),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Dokumen'),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.description_outlined),
-            title: Text('Sijil_pendaftaran.pdf'),
+        Card(
+          child: Column(
+            children: docs.isEmpty
+                ? const [
+                    ListTile(
+                      leading: Icon(Icons.description_outlined),
+                      title: Text('Tiada dokumen dilampirkan'),
+                    ),
+                  ]
+                : docs
+                    .map(
+                      (doc) => ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(doc),
+                      ),
+                    )
+                    .toList(),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
@@ -81,7 +149,7 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
           value: _agreed,
           onChanged: (v) => setState(() => _agreed = v ?? false),
           title: const Text(
-            'Saya mengisahkan maklumat tawaran ini betul. '
+            'Saya mengesahkan maklumat tawaran ini betul. '
             'Tawaran yang dihantar tidak boleh dipinda.',
             style: TextStyle(fontSize: 12, color: AppColors.grey700),
           ),
@@ -89,15 +157,18 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
       ],
       actions: [
         PrimaryButton(
-          label: 'Hantar tawaran',
-          onPressed: _agreed ? () => context.go('/tawaran/berjaya') : null,
+          label: _isSubmitting ? 'Sedang menghantar...' : 'Hantar tawaran',
+          onPressed: _agreed && !_isSubmitting ? _submitTender : null,
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
           label: 'Kembali semula',
-          onPressed: () => context.go('/tawaran/baru/dokumen'),
+          onPressed: _isSubmitting
+          ? null
+          : () => context.go('/tawaran/baru/dokumen'),
         ),
       ],
     );
   }
 }
+

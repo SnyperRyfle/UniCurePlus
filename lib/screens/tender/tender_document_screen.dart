@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../data/tender_draft_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/primary_button.dart';
@@ -14,10 +15,13 @@ class TenderDocumentScreen extends StatefulWidget {
 }
 
 class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
-  final _docs = <String>[]; // simulated upload list
+  final _draft = TenderDraftStore.instance;
+  String? _errorMessage;
 
   @override
   Widget build(BuildContext context) {
+    final docs = _draft.documents;
+
     return TenderStepScaffold(
       stepIndex: 2,
       title: 'Dokumen tawaran',
@@ -31,7 +35,8 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         OutlinedButton.icon(
           onPressed: () {
             setState(() {
-              _docs.add('Dokumen_sokongan_${_docs.length + 1}.pdf');
+              _errorMessage = null;
+              _draft.addDocument('Dokumen_sokongan_${docs.length + 1}.pdf');
             });
           },
           icon: const Icon(Icons.upload_file_outlined, size: 18),
@@ -40,8 +45,17 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
             minimumSize: const Size.fromHeight(50),
           ),
         ),
+    //adding a showline error in case if no document is uploaded
+    if(_errorMessage != null) ...[
+      const SizedBox(height: AppSpacing.sm),
+      Text(
+        _errorMessage!,
+        style: const TextStyle(color: AppColors.danger, fontSize: 13),
+      ),
+    ],
+
         const SizedBox(height: AppSpacing.lg),
-        if (_docs.isEmpty)
+        if (docs.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(AppSpacing.xl),
@@ -58,13 +72,13 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
               ),
             ),
           ),
-        ..._docs.map((name) => Card(
+        ...docs.map((name) => Card(
               child: ListTile(
                 leading: const Icon(Icons.description_outlined),
                 title: Text(name),
                 trailing: IconButton(
                   icon: const Icon(Icons.close, size: 18),
-                  onPressed: () => setState(() => _docs.remove(name)),
+                  onPressed: () => setState(() => _draft.removeDocument(name)),
                 ),
               ),
             )),
@@ -89,7 +103,15 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
       actions: [
         PrimaryButton(
           label: 'Seterusnya: Semak',
-          onPressed: () => context.go('/tawaran/baru/semak'),
+          onPressed: () {
+            if(docs.isEmpty) {
+              setState(
+                () => _errorMessage = 'Sila muat naik sekurang-kurangnya satu dokumen sokongan.',
+              );
+              return;
+            }
+            context.go('/tawaran/baru/semak');
+          }
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
