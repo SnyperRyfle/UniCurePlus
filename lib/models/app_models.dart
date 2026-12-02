@@ -156,17 +156,36 @@ class Invoice {
 }
 
 class AppNotification {
+  final int? id;
   final String title;
   final String body;
   final String time;
   final bool unread;
 
   const AppNotification({
+    this.id,
     required this.title,
     required this.body,
     required this.time,
     this.unread = false,
   });
+
+factory AppNotification.fromJson(Map<String, dynamic> json) {
+    final rawUnread = json['unread'];
+    final isUnread = rawUnread is bool
+        ? rawUnread
+        : rawUnread is num
+            ? rawUnread != 0
+            : false;
+
+    return AppNotification(
+      id: (json['id'] as num?)?.toInt(),
+      title: (json['title'] ?? '').toString(),
+      body: (json['body'] ?? '').toString(),
+      time: (json['time'] ?? '').toString(),
+      unread: isUnread,
+    );
+  }
 }
 
 /// A single step on a vertical status timeline.

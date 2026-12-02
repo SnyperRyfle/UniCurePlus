@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../models/dashboard_summary.dart';
 import 'auth_session.dart';
+//importing a centralized API base URL configuration supporting --dart-define overrides
+import 'api_config.dart';
 
 class DashboardApiException implements Exception {
   final String message;
@@ -20,8 +22,7 @@ class DashboardApi {
       : _client = client ?? http.Client(),
         _session = session ?? AuthSession.instance;
 
-  static final Uri _endpoint =
-      Uri.parse('http://localhost/uitm_api/dashboard.php');
+  static final Uri _endpoint = ApiConfig.uri('dashboard.php');
 
   final http.Client _client;
   final AuthSession _session;

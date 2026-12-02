@@ -3,6 +3,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+//adding an import for the centralized API base URL configuration
+import 'api_config.dart';
 
 class AuthApiException implements Exception {
   const AuthApiException(this.message, {this.statusCode});
@@ -33,7 +35,7 @@ class AuthCredentials {
 class AuthApi {
   AuthApi({http.Client? client}) : _client = client ?? http.Client();
 
-  static final Uri _endpoint = Uri.parse('http://localhost/uitm_api/auth.php');
+  static final Uri _endpoint = ApiConfig.uri('auth.php');
 
   final http.Client _client;
 

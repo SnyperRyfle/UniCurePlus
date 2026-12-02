@@ -5,6 +5,8 @@ import 'package:http/http.dart' as http;
 
 import '../models/app_models.dart';
 import 'auth_session.dart';
+//adding a centralized API base URL configuration supporting --dart-define overrides
+import 'api_config.dart';
 
 class InvoicesApiException implements Exception {
   final String message;
@@ -20,8 +22,7 @@ class InvoicesApi {
       : _client = client ?? http.Client(),
         _session = session ?? AuthSession.instance;
 
-  static final Uri _endpoint =
-      Uri.parse('http://localhost/uitm_api/invoices.php');
+  static final Uri _endpoint = ApiConfig.uri('invoices.php');
 
   final http.Client _client;
   final AuthSession _session;

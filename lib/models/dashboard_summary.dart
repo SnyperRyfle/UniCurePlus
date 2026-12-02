@@ -5,6 +5,8 @@ class DashboardSummary {
   final int submittedTenders;
   final int newOrders;
   final int unpaidInvoices;
+  final int unreadNotifications;
+  final NearestInvitation? nearestInvitation;
   final List<RecentActivityItem> recentActivities;
 
   const DashboardSummary({
@@ -14,6 +16,8 @@ class DashboardSummary {
     required this.submittedTenders,
     required this.newOrders,
     required this.unpaidInvoices,
+    this.unreadNotifications = 0,
+    this.nearestInvitation,
     required this.recentActivities,
   });
 
@@ -21,6 +25,7 @@ class DashboardSummary {
     final company = json['company'];
     final counts = json['counts'];
     final activities = json['recent_activities'];
+    final rawNearest = json['nearest_invitation'];
     if (company is! Map<String, dynamic> ||
         counts is! Map<String, dynamic> ||
         company['name'] is! String ||
@@ -36,6 +41,14 @@ class DashboardSummary {
       submittedTenders: _parseCount(counts['submitted_tenders']),
       newOrders: _parseCount(counts['new_orders']),
       unpaidInvoices: _parseCount(counts['unpaid_invoices']),
+      unreadNotifications: counts['unread_notifications'] == null
+          ? 0
+          : _parseCount(counts['unread_notifications']),
+
+      //added: Map nearest_invitation if present
+      nearestInvitation: rawNearest is Map<String, dynamic>
+          ? NearestInvitation.fromJson(rawNearest)
+          : null,
       recentActivities: activities.map((item) {
         if (item is! Map<String, dynamic>) {
           throw const FormatException('Invalid dashboard activity');
@@ -53,6 +66,30 @@ class DashboardSummary {
       if (parsed != null) return parsed;
     }
     throw const FormatException('Invalid dashboard count');
+  }
+}
+
+// ADDED: Model for the earliest upcoming open invitation on HomeScreen
+class NearestInvitation {
+  const NearestInvitation({
+    required this.id,
+    required this.title,
+    required this.closingDate,
+    required this.status,
+  });
+
+  final String id;
+  final String title;
+  final String closingDate;
+  final String status;
+
+  factory NearestInvitation.fromJson(Map<String, dynamic> json) {
+    return NearestInvitation(
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      closingDate: (json['closing_date'] ?? '').toString(),
+      status: (json['status'] ?? '').toString(),
+    );
   }
 }
 

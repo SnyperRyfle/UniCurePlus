@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-
-import '../data/dummy_data.dart';
 import '../models/app_models.dart';
 import '../models/dashboard_summary.dart';
 import '../services/dashboard_api.dart';
@@ -83,8 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDashboard(BuildContext context, DashboardSummary summary) {
-    final unreadCount =
-        DummyData.notifications.where((item) => item.unread).length;
+    final unreadCount = summary.unreadNotifications;
+
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -148,7 +146,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: isWide ? cardWidth : constraints.maxWidth,
                 child: _InboxCard(
                   unreadCount: unreadCount,
-                  onTap: () => context.push('/notifikasi'),
+                  onTap: () async {
+                   await context.push('/notifikasi');
+                   if (mounted){
+                    _retry();
+                   }
+                  },
                 ),
               ),
             ];
@@ -162,17 +165,31 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(height: AppSpacing.xl),
         const SectionLabel('Tarikh tutup terdekat'),
-        Card(
-          child: ListTile(
-            title: const Text(
-              'Bekalan kertas A4',
-              style: TextStyle(fontWeight: FontWeight.w700),
+        if (summary.nearestInvitation != null)
+          Card(
+            child: ListTile(
+              title: Text(
+                summary.nearestInvitation!.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(summary.nearestInvitation!.closingDate),
+              trailing: StatusPill(label: summary.nearestInvitation!.status),
+              onTap: () =>
+                  context.go('/pelawaan/${summary.nearestInvitation!.id}'),
             ),
-            subtitle: const Text('18 Okt 2026 · 12:00 tengah hari'),
-            trailing: const StatusPill(label: 'Baru'),
-            onTap: () => context.go('/pelawaan/INV-CONTOH-001'),
+          )
+        else
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Center(
+                child: Text(
+                  'Tiada pelawaan terbuka',
+                  style: TextStyle(color: AppColors.grey500),
+                ),
+              ),
+            ),
           ),
-        ),
         const SizedBox(height: AppSpacing.xl),
         Row(
           children: [

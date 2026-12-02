@@ -10,6 +10,8 @@ try {
     $pdo = apiDatabase();
     $user = apiRequireSupplier($pdo);
     $companyId = $user['company_id'];
+    //adding a capture authentication ID
+    $userId = (int) $user['id'];
 
     $companyQuery = $pdo->prepare(
         'SELECT name, registration_no AS ssm_no
@@ -48,6 +50,35 @@ try {
         $statement->execute(['company_id' => $companyId]);
         $counts[$name] = (int) $statement->fetchColumn();
     }
+
+    //counting unread notifications for the authenticated user
+    $notifCountQuery = $pdo->prepare(
+        'SELECT COUNT(*)
+         FROM notifications
+         WHERE user_id = :user_id AND unread = 1'
+    );
+    $notifCountQuery->execute(['user_id' => $userId]);
+    $counts['unread_notifications'] = (int) $notifCountQuery->fetchColumn();
+
+    //adding a fetch query for the nearest invitation closing date for the authenticated user
+    $nearestQuery = $pdo->prepare(
+        "SELECT i.id,
+                i.title,
+                DATE_FORMAT(i.closing_date, '%d %b %Y · %H:%i') AS closing_date,
+                CASE LOWER(i.status)
+                    WHEN 'baru' THEN 'Baru'
+                    WHEN 'aktif' THEN 'Aktif'
+                    ELSE 'Tutup'
+                END AS status
+         FROM invitations i
+         INNER JOIN invitation_vendors iv ON iv.invitation_id = i.id
+         WHERE iv.company_id = :company_id
+           AND i.status <> 'tutup'
+         ORDER BY i.closing_date ASC
+         LIMIT 1"
+    );
+    $nearestQuery->execute(['company_id' => $companyId]);
+    $nearestInvitation = $nearestQuery->fetch() ?: null;
 
     $activityQuery = $pdo->prepare(
         "SELECT type, id, title, status, reference, created_at, amount, invitation_id
@@ -95,6 +126,7 @@ try {
         'data' => [
             'company' => $company,
             'counts' => $counts,
+            'nearest_invitation' => $nearestInvitation,
             'recent_activities' => $activities,
         ],
     ]);
