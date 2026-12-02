@@ -65,19 +65,19 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
         const SectionLabel('Maklumat tawaran'),
         Card(
           child: Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 DetailRow(
                   label: 'Nama pelawaan', 
                   value: _draft.invitationTitle,
                   ),
-                Divider(),
+                const Divider(),
                 DetailRow(
                   label: 'No. pelawaan', 
                   value: _draft.invitationId,
                   ),
-                Divider(),
+                const Divider(),
                 DetailRow(
                   label: 'Tarikh tutup', 
                   value: _draft.closingDate,
@@ -90,11 +90,11 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
         const SectionLabel('Spesifikasi'),
         Card(
           child: Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 DetailRow(label: 'Item', value: _draft.specification),
-                Divider(),
+                const Divider(),
                 DetailRow(label: 'Kuantiti', value: '${_draft.quantity} rim'),
               ],
             ),
@@ -104,14 +104,14 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
         const SectionLabel('Harga tawaran'),
         Card(
           child: Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
+            padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 DetailRow(
                   label: 'Harga seunit', 
                   value: 'RM${_draft.unitPrice.toStringAsFixed(2)}'
                   ),
-                Divider(),
+                const Divider(),
                 DetailRow(
                   label: 'Jumlah', 
                   value: 'RM${_draft.totalAmount.toStringAsFixed(2)}',

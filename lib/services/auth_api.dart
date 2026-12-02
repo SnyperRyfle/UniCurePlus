@@ -23,13 +23,15 @@ class AuthCredentials {
     required this.username,
     required this.companyId,
     required this.companyName,
+    this.role = 'supplier',
   });
 
   final String token;
   final int userId;
   final String username;
-  final int companyId;
+  final int? companyId;
   final String companyName;
+  final String role;
 }
 
 class AuthApi {
@@ -81,15 +83,21 @@ class AuthApi {
     }
 
     final user = data['user'];
+    final role = user is Map<String, dynamic> && user['role'] is String
+        ? user['role'] as String
+        : 'supplier';
+    final companyId = user is Map<String, dynamic> ? user['company_id'] : null;
+    final companyName =
+        user is Map<String, dynamic> ? user['company_name'] : null;
     if (data['token'] is! String ||
         !RegExp(r'^[a-f0-9]{64}$', caseSensitive: false)
             .hasMatch(data['token'] as String) ||
         user is! Map<String, dynamic> ||
         user['id'] is! num ||
         user['username'] is! String ||
-        user['role'] != 'supplier' ||
-        user['company_id'] is! num ||
-        user['company_name'] is! String) {
+        !['supplier', 'admin'].contains(role) ||
+        (role == 'supplier' && (companyId is! num || companyName is! String)) ||
+        (role == 'admin' && companyId != null)) {
       throw const AuthApiException(
           'Maklumat akaun daripada server tidak lengkap.');
     }
@@ -98,8 +106,13 @@ class AuthApi {
       token: data['token'] as String,
       userId: (user['id'] as num).toInt(),
       username: user['username'] as String,
-      companyId: (user['company_id'] as num).toInt(),
-      companyName: user['company_name'] as String,
+      companyId: companyId is num ? companyId.toInt() : null,
+      companyName: companyName is String
+          ? companyName
+          : role == 'admin'
+              ? 'Pentadbir UiTM'
+              : '',
+      role: role,
     );
   }
 

@@ -64,6 +64,46 @@ class InvoicesApi {
     return data.map(_parseInvoice).toList(growable: false);
   }
 
+  Future<List<Invoice>> fetchAdminInvoices() => fetchInvoices();
+
+  Future<Invoice> markInvoicePaid(String invoiceId) async {
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+            _endpoint,
+            headers: {
+              'Content-Type': 'application/json',
+              ..._session.authorizationHeaders,
+            },
+            body: jsonEncode({
+              'action': 'mark_paid',
+              'invoice_id': invoiceId,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw const InvoicesApiException(
+        'Sambungan ke server mengambil masa terlalu lama.',
+      );
+    } on http.ClientException {
+      throw const InvoicesApiException(
+        'Tidak dapat menyambung ke server invois. Pastikan Apache dan MySQL berjalan.',
+      );
+    }
+
+    final decoded = _decodeResponse(response);
+    if (response.statusCode != 200 || decoded['success'] != true) {
+      final message = decoded['message'];
+      throw InvoicesApiException(
+        message is String
+            ? message
+            : 'Status bayaran tidak dapat dikemas kini.',
+      );
+    }
+    return _parseInvoice(decoded['data']);
+  }
+
   Future<Invoice> createInvoice({
     required String invoiceNo,
     required String orderId,
@@ -140,6 +180,9 @@ class InvoicesApi {
       date: data['date'] as String,
       amount: (data['amount'] as num).toDouble(),
       status: data['status'] as String,
+      companyId: (data['company_id'] as num?)?.toInt(),
+      companyName: data['company_name'] as String?,
+      agency: data['agency'] as String?,
     );
   }
 }

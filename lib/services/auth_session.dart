@@ -11,6 +11,7 @@ class AuthSession extends ChangeNotifier {
   AuthCredentials? _credentials;
 
   bool get isAuthenticated => _credentials != null;
+  bool get isAdmin => _credentials?.role == 'admin';
   AuthCredentials? get credentials => _credentials;
 
   Map<String, String> get authorizationHeaders {

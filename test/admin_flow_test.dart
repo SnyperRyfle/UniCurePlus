@@ -1,0 +1,400 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'package:findprocurement/models/app_models.dart';
+import 'package:findprocurement/router/app_router.dart';
+import 'package:findprocurement/screens/admin/admin_invoices_screen.dart';
+import 'package:findprocurement/screens/admin/admin_tenders_screen.dart';
+import 'package:findprocurement/services/auth_api.dart';
+import 'package:findprocurement/services/auth_session.dart';
+import 'package:findprocurement/services/dashboard_api.dart';
+import 'package:findprocurement/services/invoices_api.dart';
+import 'package:findprocurement/services/orders_api.dart';
+import 'package:findprocurement/services/tenders_api.dart';
+
+void main() {
+  group('procurement fundamentals', () {
+    test('procurement documents provide polymorphic summaries and timelines',
+        () {
+      final List<ProcurementDocument> documents = [
+        const Tender(
+          id: 'TWR-1',
+          title: 'Bekalan kertas',
+          submittedDate: '01 Dec 2026',
+          amount: 100,
+          status: 'Dihantar',
+          companyName: 'Pembekal A',
+          agency: 'UiTM Shah Alam',
+        ),
+        const Order(
+          id: 'PO-1',
+          poNumber: 'PO-1',
+          title: 'Bekalan kertas',
+          agency: 'UiTM Shah Alam',
+          quantity: 10,
+          amount: 100,
+          status: 'Pesanan baharu',
+          companyName: 'Pembekal A',
+        ),
+        const Invoice(
+          id: 'INV-1',
+          invoiceNo: 'INV-1',
+          orderRef: 'PO-1',
+          date: '2026-12-01',
+          amount: 100,
+          status: 'Dihantar',
+        ),
+      ];
+
+      expect(documents.map((item) => item.title), [
+        'Bekalan kertas',
+        'Bekalan kertas',
+        'INV-1',
+      ]);
+      expect(
+          documents.every((item) => item.summarySubtitle().isNotEmpty), isTrue);
+      expect(documents.every((item) => item.buildTimelineSteps().isNotEmpty),
+          isTrue);
+    });
+
+    test('procurement queue processes items FIFO', () {
+      final queue = ProcurementQueue<String>();
+      queue.enqueue('first');
+      queue.enqueue('second');
+
+      expect(queue.peek, 'first');
+      expect(queue.dequeue(), 'first');
+      expect(queue.dequeue(), 'second');
+      expect(queue.dequeue(), isNull);
+      expect(queue.isEmpty, isTrue);
+    });
+
+    test('action history processes items LIFO, newest first', () {
+      final stack = ActionHistoryStack.instance;
+      while (stack.pop() != null) {}
+      final first = AdminActionRecord(
+        title: 'First',
+        subtitle: 'A',
+        timestamp: DateTime(2026),
+      );
+      final second = AdminActionRecord(
+        title: 'Second',
+        subtitle: 'B',
+        timestamp: DateTime(2026, 12),
+      );
+      stack.push(first);
+      stack.push(second);
+
+      expect(stack.peek, same(second));
+      expect(stack.items, [second, first]);
+      expect(stack.pop(), same(second));
+      expect(stack.pop(), same(first));
+      expect(stack.pop(), isNull);
+    });
+
+    test('procurement stages traverse forward and backward', () {
+      final chain = ProcurementStageChain(completedStages: 2);
+      final tender = chain.first!;
+      final order = tender.next!;
+      final invoice = order.next!;
+      final paid = invoice.next!;
+
+      expect(chain.length, 4);
+      expect(
+        [tender.title, order.title, invoice.title, paid.title],
+        ['Tawaran', 'Pesanan', 'Invois', 'Dibayar'],
+      );
+      expect(paid.previous, same(invoice));
+      expect(invoice.previous, same(order));
+      expect(tender.done, isTrue);
+      expect(order.done, isTrue);
+      expect(invoice.done, isFalse);
+    });
+  });
+
+  testWidgets('admin and supplier sessions redirect to their home screens',
+      (tester) async {
+    for (final role in ['admin', 'supplier']) {
+      final authClient = MockClient((_) async => http.Response(
+            jsonEncode(_loginBody(role)),
+            200,
+            headers: {'content-type': 'application/json'},
+          ));
+      final session = AuthSession(api: AuthApi(client: authClient));
+      final dashboardClient = MockClient((_) async => _dashboardResponse(role));
+      final dashboardApi = DashboardApi(
+        client: dashboardClient,
+        session: session,
+      );
+      final router = AppRouter.createRouter(
+        authSession: session,
+        dashboardApi: dashboardApi,
+        tendersApi: TendersApi(session: session),
+        ordersApi: OrdersApi(session: session),
+        invoicesApi: InvoicesApi(session: session),
+      );
+      addTearDown(() {
+        router.dispose();
+        session.dispose();
+        authClient.close();
+        dashboardClient.close();
+      });
+
+      await session.login(username: role, password: 'pass');
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(
+        router.routeInformationProvider.value.uri.path,
+        role == 'admin' ? '/admin/home' : '/home',
+      );
+      expect(
+        find.text(role == 'admin' ? 'Dashboard pentadbir' : 'Selamat datang'),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('admin can evaluate a tender and issue a purchase order',
+      (tester) async {
+    var status = 'Dihantar';
+    var hasOrder = false;
+    final requests = <Map<String, dynamic>>[];
+    final client = MockClient((request) async {
+      if (request.method == 'GET') {
+        return _tenderListResponse(status, hasOrder);
+      }
+
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      requests.add(body);
+      if (body['action'] == 'evaluate') {
+        status = body['status'] as String;
+        return _tenderResponse(status, hasOrder);
+      }
+      if (body['action'] == 'issue') {
+        hasOrder = true;
+        return _orderResponse();
+      }
+      return http.Response('{}', 400);
+    });
+    final tendersApi = TendersApi(client: client);
+    final ordersApi = OrdersApi(client: client);
+    final seedTenders = await tendersApi.fetchAdminTenders();
+    expect(seedTenders.single.companyName, 'Pembekal Mantap');
+    addTearDown(() {
+      client.close();
+      while (ActionHistoryStack.instance.pop() != null) {}
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminTendersScreen(
+          tendersApi: tendersApi,
+          ordersApi: ordersApi,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Pembekal Mantap'), findsAtLeastNWidgets(1));
+    await tester.tap(find.text('Terima'));
+    await tester.pumpAndSettle();
+    expect(status, 'Berjaya');
+    expect(find.text('Keluarkan pesanan'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Keluarkan pesanan'));
+    await tester.tap(find.text('Keluarkan pesanan'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Teruskan'));
+    await tester.pumpAndSettle();
+
+    expect(hasOrder, isTrue);
+    expect(requests, [
+      {'action': 'evaluate', 'tender_id': 'TWR-1', 'status': 'Berjaya'},
+      {'action': 'issue', 'tender_id': 'TWR-1', 'quantity': 1},
+    ]);
+    expect(ActionHistoryStack.instance.items, hasLength(2));
+    expect(
+        ActionHistoryStack.instance.items.first.title, 'Pesanan dikeluarkan');
+  });
+
+  testWidgets('admin can settle an invoice through the FIFO queue',
+      (tester) async {
+    var paid = false;
+    late Map<String, dynamic> submittedBody;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') {
+        return _invoiceListResponse(paid);
+      }
+      submittedBody = jsonDecode(request.body) as Map<String, dynamic>;
+      paid = true;
+      return _invoiceResponse('Dibayar');
+    });
+    addTearDown(() {
+      client.close();
+      while (ActionHistoryStack.instance.pop() != null) {}
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminInvoicesScreen(invoicesApi: InvoicesApi(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Proses Giliran (FIFO)'), findsOneWidget);
+    await tester.tap(find.text('Proses Giliran (FIFO)'));
+    await tester.pumpAndSettle();
+
+    expect(paid, isTrue);
+    expect(submittedBody, {'action': 'mark_paid', 'invoice_id': 'INV-1'});
+    expect(find.text('Dibayar'), findsOneWidget);
+    expect(ActionHistoryStack.instance.peek?.title, 'Invois dibayar');
+  });
+}
+
+Map<String, dynamic> _loginBody(String role) => {
+      'success': true,
+      'data': {
+        'token': 'a' * 64,
+        'user': {
+          'id': 1,
+          'username': role,
+          'role': role,
+          'company_id': role == 'admin' ? null : 1,
+          'company_name':
+              role == 'admin' ? 'Pentadbir UiTM' : 'Pembekal Mantap',
+        },
+      },
+    };
+
+http.Response _dashboardResponse(String role) => http.Response(
+      jsonEncode({
+        'success': true,
+        'data': {
+          'company': {
+            'name': role == 'admin' ? 'Pentadbir UiTM' : 'Pembekal Mantap',
+            'ssm_no': role == 'admin' ? 'ADMIN-UITM' : '123',
+          },
+          'counts': {
+            'active_invitations': 1,
+            'submitted_tenders': 1,
+            'new_orders': 1,
+            'unpaid_invoices': 1,
+            'unread_notifications': 0,
+          },
+          'nearest_invitation': null,
+          'recent_activities': [],
+        },
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response _tenderListResponse(String status, bool hasOrder) =>
+    http.Response(
+      jsonEncode({
+        'success': true,
+        'data': [
+          {
+            'id': 'TWR-1',
+            'title': 'Bekalan kertas',
+            'invitation_id': 'INV-1',
+            'company_id': 1,
+            'company_name': 'Pembekal Mantap',
+            'agency': 'UiTM Shah Alam',
+            'submitted_date': '01 Dec 2026',
+            'amount': 100,
+            'status': status,
+            'has_order': hasOrder,
+          },
+        ],
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response _tenderResponse(String status, bool hasOrder) => http.Response(
+      jsonEncode({
+        'success': true,
+        'data': {
+          'id': 'TWR-1',
+          'title': 'Bekalan kertas',
+          'invitation_id': 'INV-1',
+          'company_id': 1,
+          'company_name': 'Pembekal Mantap',
+          'agency': 'UiTM Shah Alam',
+          'submitted_date': '01 Dec 2026',
+          'amount': 100,
+          'status': status,
+          'has_order': hasOrder,
+        },
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response _orderResponse() => http.Response(
+      jsonEncode({
+        'success': true,
+        'data': {
+          'id': 'PO-1',
+          'po_number': 'PO-1',
+          'tender_id': 'TWR-1',
+          'company_id': 1,
+          'company_name': 'Pembekal Mantap',
+          'title': 'Bekalan kertas',
+          'agency': 'UiTM Shah Alam',
+          'quantity': 1,
+          'amount': 100,
+          'status': 'Pesanan baharu',
+        },
+      }),
+      201,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response _invoiceListResponse(bool paid) => http.Response(
+      jsonEncode({
+        'success': true,
+        'data': [
+          {
+            'id': 'INV-1',
+            'invoice_no': 'INV-2026-1',
+            'order_ref': 'PO-1',
+            'company_id': 1,
+            'company_name': 'Pembekal Mantap',
+            'agency': 'UiTM Shah Alam',
+            'date': '2026-12-01',
+            'amount': 100,
+            'status': paid ? 'Dibayar' : 'Dihantar',
+          },
+        ],
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );
+
+http.Response _invoiceResponse(String status) => http.Response(
+      jsonEncode({
+        'success': true,
+        'data': {
+          'id': 'INV-1',
+          'invoice_no': 'INV-2026-1',
+          'order_ref': 'PO-1',
+          'company_id': 1,
+          'company_name': 'Pembekal Mantap',
+          'agency': 'UiTM Shah Alam',
+          'date': '2026-12-01',
+          'amount': 100,
+          'status': status,
+        },
+      }),
+      200,
+      headers: {'content-type': 'application/json'},
+    );

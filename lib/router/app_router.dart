@@ -4,6 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../screens/home_screen.dart';
 import '../screens/login_screen.dart';
 import '../models/app_models.dart';
+import '../screens/admin/admin_home_screen.dart';
+import '../screens/admin/admin_invoices_screen.dart';
+import '../screens/admin/admin_orders_screen.dart';
+import '../screens/admin/admin_profile_screen.dart';
+import '../screens/admin/admin_tenders_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/pelawaan_detail_screen.dart';
 import '../screens/pelawaan_list_screen.dart';
@@ -12,6 +17,10 @@ import '../screens/pesanan_detail_screen.dart';
 import '../screens/pesanan_list_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/tawaran_saya_screen.dart';
+import '../services/dashboard_api.dart';
+import '../services/invoices_api.dart';
+import '../services/orders_api.dart';
+import '../services/tenders_api.dart';
 import '../screens/invoice/invoice_create_screen.dart';
 import '../screens/invoice/invoice_list_screen.dart';
 import '../screens/invoice/invoice_status_screen.dart';
@@ -28,120 +37,164 @@ import '../services/auth_session.dart';
 class AppRouter {
   AppRouter._();
 
-  static final GoRouter router = GoRouter(
-    initialLocation: '/login',
-    refreshListenable: AuthSession.instance,
-    redirect: (context, state) {
-      final isLoggedIn = AuthSession.instance.isAuthenticated;
-      final isLoginRoute = state.matchedLocation == '/login';
+  static final GoRouter router = createRouter();
 
-      if (!isLoggedIn && !isLoginRoute) return '/login';
-      if (isLoggedIn && isLoginRoute) return '/home';
-      return null;
-    },
-    routes: [
-      GoRoute(
-        path: '/login',
-        builder: (_, __) => const LoginScreen(),
-      ),
-
-      // ---- Main tabs ----
-      GoRoute(
-        path: '/home',
-        builder: (_, __) => const HomeScreen(),
-      ),
-      GoRoute(
-        path: '/pelawaan',
-        builder: (_, __) => const PelawaanListScreen(),
-      ),
-      GoRoute(
-        path: '/pelawaan/:id',
-        builder: (_, state) =>
-            PelawaanDetailScreen(invitationId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/tawaran-saya',
-        builder: (_, __) => const TawaranSayaScreen(),
-      ),
-      GoRoute(
-        path: '/pesanan',
-        builder: (_, __) => const PesananListScreen(),
-      ),
-      GoRoute(
-        path: '/pesanan/:id',
-        builder: (_, state) =>
-            PesananDetailScreen(orderId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/pesanan/:id/diterima',
-        builder: (_, state) => PesananAcceptedScreen(
-          orderId: state.pathParameters['id']!,
-          order: state.extra is Order ? state.extra as Order : null,
+  static GoRouter createRouter({
+    AuthSession? authSession,
+    DashboardApi? dashboardApi,
+    TendersApi? tendersApi,
+    OrdersApi? ordersApi,
+    InvoicesApi? invoicesApi,
+  }) {
+    final session = authSession ?? AuthSession.instance;
+    return GoRouter(
+      initialLocation: '/login',
+      refreshListenable: session,
+      redirect: (context, state) {
+        final location = state.matchedLocation;
+        if (!session.isAuthenticated) {
+          return location == '/login' ? null : '/login';
+        }
+        if (session.isAdmin) {
+          if (location == '/login' ||
+              location == '/home' ||
+              !location.startsWith('/admin/')) {
+            return '/admin/home';
+          }
+          return null;
+        }
+        if (location == '/login' || location.startsWith('/admin/')) {
+          return '/home';
+        }
+        return null;
+      },
+      routes: [
+        GoRoute(
+          path: '/login',
+          builder: (_, __) => const LoginScreen(),
         ),
-      ),
-      GoRoute(
-        path: '/profil',
-        builder: (_, __) => const ProfileScreen(),
-      ),
-      GoRoute(
-        path: '/notifikasi',
-        builder: (_, __) => const NotificationsScreen(),
-      ),
 
-      // ---- Tender creation wizard ----
-      GoRoute(
-        path: '/tawaran/baru/spesifikasi',
-        builder: (_, state) => TenderSpecScreen(
-          invitationId: state.uri.queryParameters['inv'],
+        // ---- Main tabs ----
+        GoRoute(
+          path: '/home',
+          builder: (_, __) => HomeScreen(dashboardApi: dashboardApi),
         ),
-      ),
-      GoRoute(
-        path: '/tawaran/baru/harga',
-        builder: (_, __) => const TenderPriceScreen(),
-      ),
-      GoRoute(
-        path: '/tawaran/baru/dokumen',
-        builder: (_, __) => const TenderDocumentScreen(),
-      ),
-      GoRoute(
-        path: '/tawaran/baru/semak',
-        builder: (_, __) => const TenderReviewScreen(),
-      ),
-      GoRoute(
-        path: '/tawaran/berjaya',
-        builder: (_, __) => const TenderSuccessScreen(),
-      ),
-      GoRoute(
-        path: '/tawaran/rekod',
-        builder: (_, __) => const TenderDeliveryRecordScreen(),
-      ),
+        GoRoute(
+          path: '/admin/home',
+          builder: (_, __) => AdminHomeScreen(dashboardApi: dashboardApi),
+        ),
+        GoRoute(
+          path: '/admin/tawaran',
+          builder: (_, __) => AdminTendersScreen(
+            tendersApi: tendersApi,
+            ordersApi: ordersApi,
+          ),
+        ),
+        GoRoute(
+          path: '/admin/pesanan',
+          builder: (_, __) => AdminOrdersScreen(ordersApi: ordersApi),
+        ),
+        GoRoute(
+          path: '/admin/invois',
+          builder: (_, __) => AdminInvoicesScreen(invoicesApi: invoicesApi),
+        ),
+        GoRoute(
+          path: '/admin/profil',
+          builder: (_, __) => AdminProfileScreen(authSession: session),
+        ),
+        GoRoute(
+          path: '/pelawaan',
+          builder: (_, __) => const PelawaanListScreen(),
+        ),
+        GoRoute(
+          path: '/pelawaan/:id',
+          builder: (_, state) =>
+              PelawaanDetailScreen(invitationId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/tawaran-saya',
+          builder: (_, __) => const TawaranSayaScreen(),
+        ),
+        GoRoute(
+          path: '/pesanan',
+          builder: (_, __) => const PesananListScreen(),
+        ),
+        GoRoute(
+          path: '/pesanan/:id',
+          builder: (_, state) =>
+              PesananDetailScreen(orderId: state.pathParameters['id']!),
+        ),
+        GoRoute(
+          path: '/pesanan/:id/diterima',
+          builder: (_, state) => PesananAcceptedScreen(
+            orderId: state.pathParameters['id']!,
+            order: state.extra is Order ? state.extra as Order : null,
+          ),
+        ),
+        GoRoute(
+          path: '/profil',
+          builder: (_, __) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: '/notifikasi',
+          builder: (_, __) => const NotificationsScreen(),
+        ),
 
-      // ---- Invoice flow ----
-      GoRoute(
-        path: '/invois',
-        builder: (_, __) => const InvoiceListScreen(),
+        // ---- Tender creation wizard ----
+        GoRoute(
+          path: '/tawaran/baru/spesifikasi',
+          builder: (_, state) => TenderSpecScreen(
+            invitationId: state.uri.queryParameters['inv'],
+          ),
+        ),
+        GoRoute(
+          path: '/tawaran/baru/harga',
+          builder: (_, __) => const TenderPriceScreen(),
+        ),
+        GoRoute(
+          path: '/tawaran/baru/dokumen',
+          builder: (_, __) => const TenderDocumentScreen(),
+        ),
+        GoRoute(
+          path: '/tawaran/baru/semak',
+          builder: (_, __) => const TenderReviewScreen(),
+        ),
+        GoRoute(
+          path: '/tawaran/berjaya',
+          builder: (_, __) => const TenderSuccessScreen(),
+        ),
+        GoRoute(
+          path: '/tawaran/rekod',
+          builder: (_, __) => const TenderDeliveryRecordScreen(),
+        ),
+
+        // ---- Invoice flow ----
+        GoRoute(
+          path: '/invois',
+          builder: (_, __) => const InvoiceListScreen(),
+        ),
+        GoRoute(
+          path: '/invois/baru',
+          builder: (_, state) {
+            final extra = state.extra;
+            return InvoiceCreateScreen(
+              draft: extra is Invoice && extra.status == 'Draf' ? extra : null,
+            );
+          },
+        ),
+        GoRoute(
+          path: '/invois/berjaya',
+          builder: (_, __) => const InvoiceSuccessScreen(),
+        ),
+        GoRoute(
+          path: '/invois/:id/status',
+          builder: (_, state) =>
+              InvoiceStatusScreen(invoiceId: state.pathParameters['id']!),
+        ),
+      ],
+      errorBuilder: (_, state) => Scaffold(
+        body: Center(child: Text('Halaman tidak dijumpai: ${state.uri}')),
       ),
-      GoRoute(
-        path: '/invois/baru',
-        builder: (_, state) {
-          final extra = state.extra;
-          return InvoiceCreateScreen(
-            draft: extra is Invoice && extra.status == 'Draf' ? extra : null,
-          );
-        },
-      ),
-      GoRoute(
-        path: '/invois/berjaya',
-        builder: (_, __) => const InvoiceSuccessScreen(),
-      ),
-      GoRoute(
-        path: '/invois/:id/status',
-        builder: (_, state) =>
-            InvoiceStatusScreen(invoiceId: state.pathParameters['id']!),
-      ),
-    ],
-    errorBuilder: (_, state) => Scaffold(
-      body: Center(child: Text('Halaman tidak dijumpai: ${state.uri}')),
-    ),
-  );
+    );
+  }
 }

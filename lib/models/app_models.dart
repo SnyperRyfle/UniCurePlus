@@ -1,6 +1,18 @@
 // Simple data models for the eProcurement supplier flow.
 // These are plain Dart classes populated with dummy data (no backend).
 
+import 'procurement_structures.dart';
+
+export 'procurement_structures.dart'
+    show
+        AdminActionRecord,
+        ActionHistoryStack,
+        ProcurementDocument,
+        ProcurementQueue,
+        ProcurementStageChain,
+        ProcurementStageNode,
+        TimelineStep;
+
 enum InvitationStatus { baru, aktif, tutup }
 
 extension InvitationStatusLabel on InvitationStatus {
@@ -71,16 +83,23 @@ class Invitation {
               : 'invited',
     );
   }
-
 }
 
-class Tender {
+class Tender extends ProcurementDocument {
+  @override
   final String id;
+  @override
   final String title;
   final String? invitationId;
   final String submittedDate;
+  @override
   final double amount;
+  @override
   final String status; // e.g. "Dihantar", "Draf", "Berjaya"
+  final int? companyId;
+  final String? companyName;
+  final String? agency;
+  final bool hasOrder;
 
   const Tender({
     required this.id,
@@ -89,9 +108,40 @@ class Tender {
     required this.submittedDate,
     required this.amount,
     required this.status,
+    this.companyId,
+    this.companyName,
+    this.agency,
+    this.hasOrder = false,
   });
 
-factory Tender.fromJson(Map<String, dynamic> json) {
+  @override
+  String summarySubtitle() =>
+      '${companyName ?? 'Pembekal'} · ${agency ?? invitationId ?? id}';
+
+  @override
+  List<TimelineStep> buildTimelineSteps() {
+    final submitted = status != 'Draf';
+    final evaluated = status == 'Berjaya' || status == 'Tidak berjaya';
+    return [
+      TimelineStep(
+        title: 'Tawaran dihantar',
+        subtitle: submitted ? submittedDate : 'Belum dihantar',
+        done: submitted,
+      ),
+      TimelineStep(
+        title: 'Penilaian tawaran',
+        subtitle: evaluated ? status : 'Menunggu penilaian',
+        done: evaluated,
+      ),
+      TimelineStep(
+        title: 'Pesanan tempatan',
+        subtitle: hasOrder ? 'Telah dikeluarkan' : 'Menunggu keputusan',
+        done: hasOrder,
+      ),
+    ];
+  }
+
+  factory Tender.fromJson(Map<String, dynamic> json) {
     final rawDate = json['submitted_date'];
     return Tender(
       id: json['id'] as String,
@@ -101,18 +151,29 @@ factory Tender.fromJson(Map<String, dynamic> json) {
           rawDate is String && rawDate.trim().isNotEmpty ? rawDate : '-',
       amount: (json['amount'] as num).toDouble(),
       status: json['status'] as String,
+      companyId: (json['company_id'] as num?)?.toInt(),
+      companyName: json['company_name'] as String?,
+      agency: json['agency'] as String?,
+      hasOrder: json['has_order'] == true || json['has_order'] == 1,
     );
   }
 }
 
-class Order {
+class Order extends ProcurementDocument {
+  @override
   final String id;
   final String poNumber;
+  @override
   final String title;
   final String agency;
   final int quantity;
+  @override
   final double amount;
+  @override
   final String status; // e.g. "Pesanan baharu", "Diterima", "Dihantar"
+  final String? tenderId;
+  final int? companyId;
+  final String? companyName;
 
   const Order({
     required this.id,
@@ -122,7 +183,37 @@ class Order {
     required this.quantity,
     required this.amount,
     required this.status,
+    this.tenderId,
+    this.companyId,
+    this.companyName,
   });
+
+  @override
+  String summarySubtitle() =>
+      '$poNumber · ${companyName ?? agency} · $quantity unit';
+
+  @override
+  List<TimelineStep> buildTimelineSteps() {
+    final accepted = status == 'Diterima' || status == 'Dihantar';
+    final delivered = status == 'Dihantar';
+    return [
+      const TimelineStep(
+        title: 'Pesanan dikeluarkan',
+        subtitle: 'Pesanan tempatan',
+        done: true,
+      ),
+      TimelineStep(
+        title: 'Pesanan diterima',
+        subtitle: accepted ? 'Selesai' : 'Menunggu pengesahan pembekal',
+        done: accepted,
+      ),
+      TimelineStep(
+        title: 'Penghantaran barang',
+        subtitle: delivered ? 'Selesai' : 'Menunggu penghantaran',
+        done: delivered,
+      ),
+    ];
+  }
 
   factory Order.fromJson(Map<String, dynamic> json) {
     return Order(
@@ -133,17 +224,28 @@ class Order {
       quantity: (json['quantity'] as num).toInt(),
       amount: (json['amount'] as num).toDouble(),
       status: json['status'] as String,
+      tenderId: json['tender_id'] as String?,
+      companyId: (json['company_id'] as num?)?.toInt(),
+      companyName: json['company_name'] as String?,
     );
   }
 }
 
-class Invoice {
+class Invoice extends ProcurementDocument {
+  @override
   final String id;
+  @override
+  String get title => invoiceNo;
   final String invoiceNo;
   final String orderRef;
   final String date;
+  @override
   final double amount;
+  @override
   final String status; // e.g. "Dihantar", "Dibayar", "Draf"
+  final int? companyId;
+  final String? companyName;
+  final String? agency;
 
   const Invoice({
     required this.id,
@@ -152,7 +254,46 @@ class Invoice {
     required this.date,
     required this.amount,
     required this.status,
+    this.companyId,
+    this.companyName,
+    this.agency,
   });
+
+  @override
+  String summarySubtitle() =>
+      '$invoiceNo · $orderRef · ${companyName ?? 'Pembekal'}';
+
+  @override
+  List<TimelineStep> buildTimelineSteps() {
+    final submitted = status != 'Draf';
+    final paid = status == 'Dibayar';
+    return [
+      TimelineStep(
+        title: 'Invois dihantar',
+        subtitle: submitted ? date : 'Belum dihantar',
+        done: submitted,
+      ),
+      TimelineStep(
+        title: 'Bayaran diproses',
+        subtitle: paid ? 'Dibayar' : 'Menunggu bayaran',
+        done: paid,
+      ),
+    ];
+  }
+
+  factory Invoice.fromJson(Map<String, dynamic> json) {
+    return Invoice(
+      id: json['id'] as String,
+      invoiceNo: json['invoice_no'] as String,
+      orderRef: json['order_ref'] as String,
+      date: json['date'] as String,
+      amount: (json['amount'] as num).toDouble(),
+      status: json['status'] as String,
+      companyId: (json['company_id'] as num?)?.toInt(),
+      companyName: json['company_name'] as String?,
+      agency: json['agency'] as String?,
+    );
+  }
 }
 
 class AppNotification {
@@ -170,7 +311,7 @@ class AppNotification {
     this.unread = false,
   });
 
-factory AppNotification.fromJson(Map<String, dynamic> json) {
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
     final rawUnread = json['unread'];
     final isUnread = rawUnread is bool
         ? rawUnread
@@ -186,19 +327,6 @@ factory AppNotification.fromJson(Map<String, dynamic> json) {
       unread: isUnread,
     );
   }
-}
-
-/// A single step on a vertical status timeline.
-class TimelineStep {
-  final String title;
-  final String subtitle;
-  final bool done;
-
-  const TimelineStep({
-    required this.title,
-    required this.subtitle,
-    this.done = false,
-  });
 }
 
 class CompanyProfile {
@@ -218,7 +346,7 @@ class CompanyProfile {
     required this.address,
   });
 
-factory CompanyProfile.fromJson(Map<String, dynamic> json) {
+  factory CompanyProfile.fromJson(Map<String, dynamic> json) {
     String optionalField(String key) {
       final value = json[key];
       if (value is String && value.trim().isNotEmpty) {
@@ -226,7 +354,6 @@ factory CompanyProfile.fromJson(Map<String, dynamic> json) {
       }
       return '-';
     }
-
 
     return CompanyProfile(
       name: optionalField('name'),
@@ -236,5 +363,5 @@ factory CompanyProfile.fromJson(Map<String, dynamic> json) {
       phone: optionalField('phone'),
       address: optionalField('address'),
     );
-}
+  }
 }

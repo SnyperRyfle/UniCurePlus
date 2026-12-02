@@ -64,6 +64,38 @@ class TendersApi {
     return data.map(_parseTender).toList(growable: false);
   }
 
+  Future<List<Tender>> fetchAdminTenders() => fetchTenders();
+
+  Future<Tender> evaluateTender({
+    required String tenderId,
+    required String status,
+  }) async {
+    final response = await _client
+        .post(
+          _endpoint,
+          headers: {
+            'Content-Type': 'application/json',
+            ..._session.authorizationHeaders,
+          },
+          body: jsonEncode({
+            'action': 'evaluate',
+            'tender_id': tenderId,
+            'status': status,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    final decoded = _decodeResponse(response);
+    if (response.statusCode != 200 || decoded['success'] != true) {
+      final message = decoded['message'];
+      throw TendersApiException(
+        message is String ? message : 'Keputusan tawaran tidak dapat disimpan.',
+      );
+    }
+
+    return _parseTender(decoded['data']);
+  }
+
   Future<Tender> submitTender({
     required String invitationId,
     required double amount,
@@ -140,6 +172,12 @@ class TendersApi {
           rawDate is String && rawDate.trim().isNotEmpty ? rawDate : '-',
       amount: (data['amount'] as num).toDouble(),
       status: data['status'] as String,
+      companyId: (data['company_id'] as num?)?.toInt(),
+      companyName: data['company_name'] as String?,
+      agency: data['agency'] as String?,
+      hasOrder: data['has_order'] == true ||
+          data['has_order'] == 1 ||
+          data['has_order'] == '1',
     );
   }
 }
