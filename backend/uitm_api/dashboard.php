@@ -8,7 +8,99 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 try {
     $pdo = apiDatabase();
-    $user = apiRequireSupplier($pdo);
+    $user = apiRequireUser($pdo);
+
+    if ($user['role'] === 'admin') {
+        $countQueries = [
+            'active_invitations' => "SELECT COUNT(*)
+                FROM invitations
+                WHERE status <> 'tutup'",
+            'submitted_tenders' => "SELECT COUNT(*)
+                FROM tenders
+                WHERE status = 'Dihantar'",
+            'new_orders' => "SELECT COUNT(*)
+                FROM orders
+                WHERE status = 'Pesanan baharu'",
+            'unpaid_invoices' => "SELECT COUNT(*)
+                FROM invoices
+                WHERE status <> 'Dibayar'",
+        ];
+
+        $counts = [];
+        foreach ($countQueries as $name => $query) {
+            $statement = $pdo->query($query);
+            $counts[$name] = (int) $statement->fetchColumn();
+        }
+        $counts['unread_notifications'] = 0;
+
+        $nearestQuery = $pdo->query(
+            "SELECT id, title,
+                    DATE_FORMAT(closing_date, '%d %b %Y · %H:%i') AS closing_date,
+                    CASE LOWER(status)
+                        WHEN 'baru' THEN 'Baru'
+                        WHEN 'aktif' THEN 'Aktif'
+                        ELSE 'Tutup'
+                    END AS status
+             FROM invitations
+             WHERE status <> 'tutup'
+             ORDER BY closing_date ASC
+             LIMIT 1"
+        );
+        $nearestInvitation = $nearestQuery->fetch() ?: null;
+
+        $activityQuery = $pdo->query(
+            "SELECT type, id, title, status, reference, created_at, amount, invitation_id
+             FROM (
+                 SELECT 'tender' AS type,
+                        id,
+                        title,
+                        status,
+                        id AS reference,
+                        created_at,
+                        amount,
+                        invitation_id
+                 FROM tenders
+
+                 UNION ALL
+
+                 SELECT 'order' AS type,
+                        id,
+                        title,
+                        status,
+                        po_number AS reference,
+                        created_at,
+                        amount,
+                        NULL AS invitation_id
+                 FROM orders
+             ) AS activities
+             ORDER BY created_at DESC
+             LIMIT 5"
+        );
+        $activities = $activityQuery->fetchAll();
+
+        foreach ($activities as &$activity) {
+            $activity['amount'] = (float) $activity['amount'];
+        }
+        unset($activity);
+
+        echo json_encode([
+            'success' => true,
+            'data' => [
+                'company' => [
+                    'name' => 'Pentadbir UiTM',
+                    'ssm_no' => 'ADMIN-UITM',
+                ],
+                'counts' => $counts,
+                'nearest_invitation' => $nearestInvitation,
+                'recent_activities' => $activities,
+            ],
+        ]);
+        exit;
+    }
+
+    if ($user['role'] !== 'supplier' || $user['company_id'] === null) {
+        apiRespond(403, ['success' => false, 'message' => 'Supplier access required']);
+    }
     $companyId = $user['company_id'];
     //adding a capture authentication ID
     $userId = (int) $user['id'];

@@ -30,7 +30,7 @@ function apiDatabase(): PDO
     );
 }
 
-function apiRequireSupplier(PDO $pdo): array
+function apiRequireUser(PDO $pdo): array
 {
     $headers = function_exists('getallheaders') ? getallheaders() : [];
     $authorization = $_SERVER['HTTP_AUTHORIZATION']
@@ -57,10 +57,50 @@ function apiRequireSupplier(PDO $pdo): array
         apiRespond(401, ['success' => false, 'message' => 'Session expired; please log in again']);
     }
 
+    $user['id'] = (int) $user['id'];
+    $user['company_id'] = $user['company_id'] === null
+        ? null
+        : (int) $user['company_id'];
+    return $user;
+}
+
+function apiRequireSupplier(PDO $pdo): array
+{
+    $user = apiRequireUser($pdo);
+
     if ($user['role'] !== 'supplier' || $user['company_id'] === null) {
         apiRespond(403, ['success' => false, 'message' => 'Supplier access required']);
     }
 
-    $user['company_id'] = (int) $user['company_id'];
     return $user;
+}
+
+function apiRequireAdmin(PDO $pdo): array
+{
+    $user = apiRequireUser($pdo);
+
+    if ($user['role'] !== 'admin') {
+        apiRespond(403, ['success' => false, 'message' => 'Admin access required']);
+    }
+
+    return $user;
+}
+
+function apiNotifyCompanySuppliers(
+    PDO $pdo,
+    int $companyId,
+    string $title,
+    string $body
+): void {
+    $statement = $pdo->prepare(
+        "INSERT INTO notifications (user_id, title, body, time, unread)
+         SELECT id, :title, :body, 'Baru sebentar tadi', 1
+         FROM users
+         WHERE company_id = :company_id AND role = 'supplier'"
+    );
+    $statement->execute([
+        'title' => $title,
+        'body' => $body,
+        'company_id' => $companyId,
+    ]);
 }

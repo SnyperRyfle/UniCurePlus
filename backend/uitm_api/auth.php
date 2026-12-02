@@ -53,7 +53,11 @@ try {
             apiRespond(401, ['success' => false, 'message' => 'Invalid username or password']);
         }
 
-        if ($user['role'] !== 'supplier' || $user['company_id'] === null) {
+        if (
+            ($user['role'] === 'supplier' && $user['company_id'] === null) ||
+            ($user['role'] === 'admin' && $user['company_id'] !== null) ||
+            !in_array($user['role'], ['supplier', 'admin'], true)
+        ) {
             apiRespond(403, ['success' => false, 'message' => 'Supplier access required']);
         }
 
@@ -88,15 +92,19 @@ try {
                     'id' => (int) $user['id'],
                     'username' => $user['username'],
                     'role' => $user['role'],
-                    'company_id' => (int) $user['company_id'],
-                    'company_name' => $user['company_name'],
+                    'company_id' => $user['company_id'] === null
+                        ? null
+                        : (int) $user['company_id'],
+                    'company_name' => $user['role'] === 'admin'
+                        ? 'Pentadbir UiTM'
+                        : $user['company_name'],
                 ],
             ],
         ]);
         exit;
     }
 
-    $user = apiRequireSupplier($pdo);
+    $user = apiRequireUser($pdo);
     $delete = $pdo->prepare(
         'DELETE FROM api_tokens WHERE token_hash = :token_hash AND user_id = :user_id'
     );
