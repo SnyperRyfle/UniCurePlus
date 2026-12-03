@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../models/app_models.dart';
 import '../../services/company_profile_api.dart';
@@ -148,6 +149,11 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          tooltip: 'Kembali ke Dashboard',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => context.go('/admin/home'),
+        ),
         title: const Text('Urus Pelawaan'),
         actions: [
           IconButton(

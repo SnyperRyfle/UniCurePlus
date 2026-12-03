@@ -95,7 +95,7 @@ class _DashboardContent extends StatelessWidget {
             _KpiCard(
               value: summary.activeInvitations,
               label: 'Pelawaan aktif',
-              route: '/admin/tawaran',
+              route: '/admin/pelawaan',
             ),
             _KpiCard(
               value: summary.submittedTenders,
@@ -118,7 +118,11 @@ class _DashboardContent extends StatelessWidget {
         const SectionLabel('Tarikh tutup terdekat'),
         Card(
           child: summary.nearestInvitation == null
-              ? const ListTile(title: Text('Tiada pelawaan terbuka'))
+              ? ListTile(
+                  title: const Text('Tiada pelawaan terbuka'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/admin/pelawaan'),
+                )
               : ListTile(
                   title: Text(
                     summary.nearestInvitation!.title,
@@ -128,6 +132,7 @@ class _DashboardContent extends StatelessWidget {
                   trailing: StatusPill(
                     label: summary.nearestInvitation!.status,
                   ),
+                  onTap: () => context.go('/admin/pelawaan'),
                 ),
         ),
         const SizedBox(height: AppSpacing.xl),
