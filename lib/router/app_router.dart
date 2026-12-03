@@ -18,6 +18,8 @@ import '../screens/pesanan_list_screen.dart';
 import '../screens/profile_screen.dart';
 import '../screens/tawaran_saya_screen.dart';
 import '../services/dashboard_api.dart';
+import '../services/company_profile_api.dart'; 
+import '../services/invitations_api.dart';
 import '../services/invoices_api.dart';
 import '../services/orders_api.dart';
 import '../services/tenders_api.dart';
@@ -32,6 +34,7 @@ import '../screens/tender/tender_review_screen.dart';
 import '../screens/tender/tender_spec_screen.dart';
 import '../screens/tender/tender_success_screen.dart';
 import '../services/auth_session.dart';
+import '../screens/admin/admin_invitations_screen.dart';
 
 /// Central go_router configuration for the whole app.
 class AppRouter {
@@ -42,6 +45,8 @@ class AppRouter {
   static GoRouter createRouter({
     AuthSession? authSession,
     DashboardApi? dashboardApi,
+    InvitationsApi? invitationsApi,       
+    CompanyProfileApi? companyProfileApi,
     TendersApi? tendersApi,
     OrdersApi? ordersApi,
     InvoicesApi? invoicesApi,
@@ -82,6 +87,13 @@ class AppRouter {
         GoRoute(
           path: '/admin/home',
           builder: (_, __) => AdminHomeScreen(dashboardApi: dashboardApi),
+        ),
+        GoRoute(                                           
+          path: '/admin/pelawaan',
+          builder: (_, __) => AdminInvitationsScreen(
+            invitationsApi: invitationsApi,
+            companyProfileApi: companyProfileApi,
+          ),
         ),
         GoRoute(
           path: '/admin/tawaran',
