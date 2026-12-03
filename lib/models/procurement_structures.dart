@@ -19,7 +19,7 @@ abstract class ProcurementDocument {
 
   String get id;
   String get title;
-  String get status;
+  String get statusLabel;
   double get amount;
 
   String summarySubtitle();
@@ -109,4 +109,70 @@ class ProcurementStageChain {
   int get length => _stages.length;
 
   Iterable<ProcurementStageNode> get stages => _stages;
+}
+
+class _SupplierTreeNode<T> {
+  final String key;
+  final T value;
+  _SupplierTreeNode<T>? left;
+  _SupplierTreeNode<T>? right;
+
+  _SupplierTreeNode(this.key, this.value);
+}
+
+  //a binary search tree
+  class SupplierSearchTree<T> {
+    _SupplierTreeNode<T>? _root;
+    int _length = 0;
+
+    int get length => _length;
+    bool get isEmpty => _root == null;
+
+    void insert(String name, T value) {
+    final normalized = name.trim().toLowerCase();
+    _root = _insertNode(_root, normalized, value);
+  }
+
+  _SupplierTreeNode<T> _insertNode(
+    _SupplierTreeNode<T>? node,
+    String key,
+    T value,
+  ) {
+    if (node == null) {
+      _length++;
+      return _SupplierTreeNode<T>(key, value);
+    }
+    final cmp = key.compareTo(node.key);
+    if (cmp < 0) {
+      node.left = _insertNode(node.left, key, value);
+    } else if (cmp > 0) {
+      node.right = _insertNode(node.right, key, value);
+    } else {
+      return _SupplierTreeNode<T>(key, value)
+        ..left = node.left
+        ..right = node.right;
+    }
+    return node;
+  }
+
+  //traversal search alphabetically from A-z
+  List<T> inOrder({String query = ''}) {
+    final results = <T>[];
+    final filter = query.trim().toLowerCase();
+    _traverseInOrder(_root, filter, results);
+    return results;
+  }
+
+  void _traverseInOrder(
+    _SupplierTreeNode<T>? node,
+    String filter,
+    List<T> results,
+  ) {
+    if (node == null) return;
+    _traverseInOrder(node.left, filter, results);
+    if (filter.isEmpty || node.key.contains(filter)) {
+      results.add(node.value);
+    }
+    _traverseInOrder(node.right, filter, results);
+  }
 }

@@ -11,6 +11,7 @@ export 'procurement_structures.dart'
         ProcurementQueue,
         ProcurementStageChain,
         ProcurementStageNode,
+        SupplierSearchTree,
         TimelineStep;
 
 enum InvitationStatus { baru, aktif, tutup }
@@ -28,14 +29,18 @@ extension InvitationStatusLabel on InvitationStatus {
   }
 }
 
-class Invitation {
+class Invitation extends ProcurementDocument {
+  @override
   final String id;
+  @override
   final String title;
   final String agency;
   final String closingDate;
   final String location;
   final InvitationStatus status;
   final String eligibilityStatus;
+  final int invitedCount;
+  final int submittedCount;
 
   const Invitation({
     required this.id,
@@ -45,7 +50,42 @@ class Invitation {
     required this.location,
     required this.status,
     this.eligibilityStatus = 'Layak',
-  });
+    this.invitedCount = 0,
+    this.submittedCount = 0,
+  }); 
+
+  @override
+  String get statusLabel => status.label;
+
+  @override
+  double get amount => 0.0;
+
+  @override
+  String summarySubtitle() =>
+      '$id · $agency · $invitedCount pembekal dijemput';
+
+  @override
+  List<TimelineStep> buildTimelineSteps() {
+    final isClosed = status == InvitationStatus.tutup;
+    final hasSubmissions = submittedCount > 0;
+    return [
+      TimelineStep(
+        title: 'Pelawaan diterbitkan',
+        subtitle: '$agency · $location',
+        done: true,
+      ),
+      TimelineStep(
+        title: 'Penyertaan pembekal',
+        subtitle: '$submittedCount / $invitedCount tawaran dihantar',
+        done: hasSubmissions || isClosed,
+      ),
+      TimelineStep(
+        title: 'Tarikh tutup pelawaan',
+        subtitle: isClosed ? 'Telah ditutup' : closingDate,
+        done: isClosed,
+      ),
+    ];
+  }
 
   static InvitationStatus _parseStatus(String? raw) {
     switch (raw?.toLowerCase()) {
@@ -81,6 +121,8 @@ class Invitation {
           rawEligibility is String && rawEligibility.trim().isNotEmpty
               ? rawEligibility
               : 'invited',
+      invitedCount: (json['invited_count'] as num?)?.toInt() ?? 0,
+      submittedCount: (json['submitted_count'] as num?)?.toInt() ?? 0
     );
   }
 }
@@ -94,7 +136,6 @@ class Tender extends ProcurementDocument {
   final String submittedDate;
   @override
   final double amount;
-  @override
   final String status; // e.g. "Dihantar", "Draf", "Berjaya"
   final int? companyId;
   final String? companyName;
@@ -113,6 +154,9 @@ class Tender extends ProcurementDocument {
     this.agency,
     this.hasOrder = false,
   });
+
+  @override
+  String get statusLabel => status;
 
   @override
   String summarySubtitle() =>
@@ -169,7 +213,6 @@ class Order extends ProcurementDocument {
   final int quantity;
   @override
   final double amount;
-  @override
   final String status; // e.g. "Pesanan baharu", "Diterima", "Dihantar"
   final String? tenderId;
   final int? companyId;
@@ -187,6 +230,9 @@ class Order extends ProcurementDocument {
     this.companyId,
     this.companyName,
   });
+
+  @override
+  String get statusLabel => status;
 
   @override
   String summarySubtitle() =>
@@ -241,7 +287,6 @@ class Invoice extends ProcurementDocument {
   final String date;
   @override
   final double amount;
-  @override
   final String status; // e.g. "Dihantar", "Dibayar", "Draf"
   final int? companyId;
   final String? companyName;
@@ -258,6 +303,9 @@ class Invoice extends ProcurementDocument {
     this.companyName,
     this.agency,
   });
+
+  @override
+  String get statusLabel => status;
 
   @override
   String summarySubtitle() =>
@@ -330,6 +378,7 @@ class AppNotification {
 }
 
 class CompanyProfile {
+  final int? id;
   final String name;
   final String registrationNo;
   final String category;
@@ -338,6 +387,7 @@ class CompanyProfile {
   final String address;
 
   const CompanyProfile({
+    this.id,
     required this.name,
     required this.registrationNo,
     required this.category,
@@ -356,6 +406,7 @@ class CompanyProfile {
     }
 
     return CompanyProfile(
+      id: (json['id'] as num?)?.toInt(),
       name: optionalField('name'),
       registrationNo: optionalField('registration_no'),
       category: optionalField('category'),
