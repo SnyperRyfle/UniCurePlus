@@ -139,6 +139,8 @@ class Tender extends ProcurementDocument {
   final String status; // e.g. "Dihantar", "Draf", "Berjaya"
   final int? companyId;
   final String? companyName;
+  final String? registrationNo;
+  final String? category;
   final String? agency;
   final bool hasOrder;
 
@@ -151,6 +153,8 @@ class Tender extends ProcurementDocument {
     required this.status,
     this.companyId,
     this.companyName,
+    this.registrationNo,
+    this.category,
     this.agency,
     this.hasOrder = false,
   });
@@ -197,6 +201,8 @@ class Tender extends ProcurementDocument {
       status: json['status'] as String,
       companyId: (json['company_id'] as num?)?.toInt(),
       companyName: json['company_name'] as String?,
+      registrationNo: json['registration_number'] as String?,
+      category: json['category'] as String?,
       agency: json['agency'] as String?,
       hasOrder: json['has_order'] == true || json['has_order'] == 1,
     );

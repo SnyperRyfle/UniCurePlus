@@ -221,6 +221,10 @@ void main() {
     expect(find.textContaining('Pembekal Mantap'), findsAtLeastNWidgets(1));
     await tester.tap(find.text('Terima'));
     await tester.pumpAndSettle();
+    expect(find.text('Semakan tawaran'), findsOneWidget);
+    await tester.tap(find.text('Terima').last);
+    await tester.pumpAndSettle();
+
     expect(status, 'Berjaya');
     expect(find.text('Keluarkan pesanan'), findsOneWidget);
 

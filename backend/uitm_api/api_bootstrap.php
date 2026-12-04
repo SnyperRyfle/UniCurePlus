@@ -104,3 +104,20 @@ function apiNotifyCompanySuppliers(
         'company_id' => $companyId,
     ]);
 }
+ //Broadcasting notification to all admins
+function apiNotifyAdmins(
+    PDO $pdo,
+    string $title,
+    string $body
+): void {
+    $statement = $pdo->prepare(
+        "INSERT INTO notifications (user_id, title, body, time, unread)
+         SELECT id, :title, :body, 'Baru sebentar tadi', 1
+         FROM users
+         WHERE role = 'admin'"
+    );
+    $statement->execute([
+        'title' => $title,
+        'body' => $body,
+    ]);
+}

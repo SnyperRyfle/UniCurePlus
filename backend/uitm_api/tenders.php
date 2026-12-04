@@ -16,6 +16,8 @@ try {
                     t.invitation_id,
                     t.company_id,
                     COALESCE(c.name, '-') AS company_name,
+                    COALESCE(c.registration_number, '-') AS registration_number,
+                    COALESCE(c.category, '-') AS category,
                     COALESCE(i.agency, '-') AS agency,
                     COALESCE(DATE_FORMAT(t.submitted_date, '%d %b %Y'), '-') AS submitted_date,
                     t.amount,
@@ -220,6 +222,14 @@ try {
             'invitation_id' => $invitation['id'],
             'company_id' => $user['company_id'],
         ]);
+    
+        // Alert admin dashboard of the newly submitted quote
+        $formattedAmount = number_format((float) $amount, 2);
+        apiNotifyAdmins(
+            $pdo,
+            'Tawaran baharu diterima',
+            "{$invitation['title']} ($tenderId) · RM$formattedAmount"
+        );
     }
 
     $pdo->commit();

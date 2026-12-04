@@ -174,6 +174,8 @@ class TendersApi {
       status: data['status'] as String,
       companyId: (data['company_id'] as num?)?.toInt(),
       companyName: data['company_name'] as String?,
+      registrationNo: data['registration_number'] as String?,
+      category: data['category'] as String?,
       agency: data['agency'] as String?,
       hasOrder: data['has_order'] == true ||
           data['has_order'] == 1 ||

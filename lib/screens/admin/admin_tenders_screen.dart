@@ -23,10 +23,19 @@ class AdminTendersScreen extends StatefulWidget {
 }
 
 class _AdminTendersScreenState extends State<AdminTendersScreen> {
+  //status filter option for the admins tender list
+  static const List<String> _filters = [
+    'Semua',
+    'Dihantar',
+    'Berjaya',
+    'Tidak berjaya'
+  ];
+
   late final TendersApi _tendersApi;
   late final OrdersApi _ordersApi;
   late Future<List<Tender>> _future;
   bool _working = false;
+  String _selectedFilter = 'Semua';
 
   @override
   void initState() {
@@ -40,6 +49,15 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
     setState(() {
       _future = _tendersApi.fetchAdminTenders();
     });
+  }
+
+  //refreshing a callback compatible with a RefreshIndicator widget
+  Future<void> _refresh() async {
+    final next = _tendersApi.fetchAdminTenders();
+    setState((){
+      _future = next;
+    });
+    await next;
   }
 
   ProcurementQueue<Tender> _pendingQueue(List<Tender> tenders) {
@@ -59,7 +77,47 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Semakan tawaran'),
-        content: Text('${tender.title}\n${tender.companyName ?? '-'}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                tender.title,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              DetailRow(
+                label: 'Pembekal',
+                value: tender.companyName ?? '-',
+              ),
+              DetailRow(
+                label: 'No. SSM',
+                value: tender.registrationNo ?? '-',
+              ),
+              DetailRow(
+                label: 'Kategori',
+                value: tender.category ?? '-',
+              ),
+              DetailRow(
+                label: 'ID Pelawaan',
+                value: tender.invitationId ?? '-',
+              ),
+              DetailRow(
+                label: 'Tarikh Hantar',
+                value: tender.submittedDate,
+              ),
+              DetailRow(
+                label: 'Jumlah Tawaran',
+                value: 'RM${tender.amount.toStringAsFixed(2)}',
+                emphasize: true,
+              ),
+            ],
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -158,45 +216,74 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
           }
           final tenders = snapshot.data ?? const <Tender>[];
           final queue = _pendingQueue(tenders);
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              const Text(
-                'Penilaian tawaran',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.queue),
-                  title: const Text(
-                    'Semak Giliran (FIFO)',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text('${queue.length} tawaran menunggu penilaian'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: queue.isEmpty || _working
-                      ? null
-                      : () => _reviewNext(tenders),
+          final visibleTenders = _selectedFilter == 'Semua'
+            ? tenders
+            : tenders.where((tender) => tender.status == _selectedFilter).toList(growable: false);
+
+return RefreshIndicator(
+            onRefresh: _refresh,
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              children: [
+                const Text(
+                  'Penilaian tawaran',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (tenders.isEmpty)
-                const Center(child: Text('Tiada tawaran untuk dipaparkan'))
-              else
-                ...tenders.map(
-                  (tender) => Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: _TenderCard(
-                      tender: tender,
-                      working: _working,
-                      onEvaluate: (status) => _evaluate(tender, status),
-                      onIssueOrder: () => _issueOrder(tender),
+                const SizedBox(height: AppSpacing.lg),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.queue),
+                    title: const Text(
+                      'Semak Giliran (FIFO)',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text('${queue.length} tawaran menunggu penilaian'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: queue.isEmpty || _working
+                        ? null
+                        : () => _reviewNext(tenders),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                // ADDED: Horizontal filter chips ('Semua', 'Dihantar', 'Berjaya', 'Tidak berjaya')
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _filters.map((filter) {
+                      final selected = _selectedFilter == filter;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
+                        child: ChoiceChip(
+                          label: Text(filter),
+                          selected: selected,
+                          onSelected: (_) {
+                            setState(() => _selectedFilter = filter);
+                          },
+                        ),
+                      );
+                    }).toList(growable: false),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                // CHANGED: Use visibleTenders so the active status chip filters the list
+                if (visibleTenders.isEmpty)
+                  const Center(child: Text('Tiada tawaran untuk dipaparkan'))
+                else
+                  ...visibleTenders.map(
+                    (tender) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                      child: _TenderCard(
+                        tender: tender,
+                        working: _working,
+                        // CHANGED: Route card actions through _showEvaluationDialog
+                        onReview: () => _showEvaluationDialog(tender),
+                        onIssueOrder: () => _issueOrder(tender),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          );
+              ],
+            ),
+          ); 
         },
       ),
     );
@@ -206,13 +293,13 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
 class _TenderCard extends StatelessWidget {
   final Tender tender;
   final bool working;
-  final ValueChanged<String> onEvaluate;
+  final VoidCallback onReview;
   final VoidCallback onIssueOrder;
 
   const _TenderCard({
     required this.tender,
     required this.working,
-    required this.onEvaluate,
+    required this.onReview,
     required this.onIssueOrder,
   });
 
@@ -249,6 +336,11 @@ class _TenderCard extends StatelessWidget {
               '${tender.companyName ?? '-'} · ${tender.agency ?? '-'}',
               style: const TextStyle(color: AppColors.grey500, fontSize: 12),
             ),
+            if (tender.registrationNo != null || tender.category != null)
+              Text(
+                'SSM: ${tender.registrationNo ?? '-'} · ${tender.category ?? '-'}',
+                style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+              ),
             Text(tender.summarySubtitle(),
                 style: const TextStyle(color: AppColors.grey500, fontSize: 12)),
             const SizedBox(height: AppSpacing.sm),
@@ -269,14 +361,14 @@ class _TenderCard extends StatelessWidget {
                   Expanded(
                     child: OutlinedButton(
                       onPressed:
-                          working ? null : () => onEvaluate('Tidak berjaya'),
+                      working ? null : onReview,
                       child: const Text('Tolak'),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: ElevatedButton(
-                      onPressed: working ? null : () => onEvaluate('Berjaya'),
+                      onPressed: working ? null : onReview,
                       child: const Text('Terima'),
                     ),
                   ),
