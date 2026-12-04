@@ -133,10 +133,10 @@ INSERT INTO users (id, username, password, company_id, role) VALUES
 
 -- Seed invitations
 INSERT INTO invitations (id, title, agency, closing_date, location, status) VALUES
-('INV-CONTOH-001', 'Bekalan kertas A4', 'UiTM Shah Alam', '2026-10-18 12:00:00', 'Shah Alam, Selangor', 'baru'),
-('INV-CONTOH-002', 'Toner pencetak', 'UiTM Puncak Alam', '2026-10-22 17:00:00', 'Puncak Alam, Selangor', 'baru'),
-('INV-CONTOH-003', 'Perabot bilik mesyuarat', 'UiTM Shah Alam', '2026-10-30 12:00:00', 'Shah Alam, Selangor', 'aktif'),
-('INV-CONTOH-004', 'Perkhidmatan penyelenggaraan penyaman udara', 'UiTM Dengkil', '2026-10-05 00:00:00', 'Dengkil, Selangor', 'tutup');
+('INV-CONTOH-001', 'Bekalan kertas A4', 'UiTM Shah Alam', '2026-12-18 12:00:00', 'Shah Alam, Selangor', 'baru'),
+('INV-CONTOH-002', 'Toner pencetak', 'UiTM Puncak Alam', '2026-12-22 17:00:00', 'Puncak Alam, Selangor', 'baru'),
+('INV-CONTOH-003', 'Perabot bilik mesyuarat', 'UiTM Shah Alam', '2026-12-30 12:00:00', 'Shah Alam, Selangor', 'aktif'),
+('INV-CONTOH-004', 'Perkhidmatan penyelenggaraan penyaman udara', 'UiTM Dengkil', '2026-12-05 00:00:00', 'Dengkil, Selangor', 'tutup');
 
 -- Seed invitation vendors
 INSERT INTO invitation_vendors (invitation_id, company_id, eligibility_status) VALUES
@@ -149,8 +149,8 @@ INSERT INTO invitation_vendors (invitation_id, company_id, eligibility_status) V
 
 -- Seed tenders
 INSERT INTO tenders (id, title, invitation_id, company_id, submitted_date, amount, status) VALUES
-('TWR-CONTOH-011', 'Bekalan kertas A4', 'INV-CONTOH-001', 1, '2026-10-14', 2308.00, 'Dihantar'),
-('TWR-CONTOH-010', 'Toner pencetak', 'INV-CONTOH-002', 1, '2026-10-10', 1800.00, 'Dihantar'),
+('TWR-CONTOH-011', 'Bekalan kertas A4', 'INV-CONTOH-001', 1, '2026-12-14', 2308.00, 'Dihantar'),
+('TWR-CONTOH-010', 'Toner pencetak', 'INV-CONTOH-002', 1, '2026-12-10', 1800.00, 'Dihantar'),
 ('TWR-CONTOH-009', 'Perabot bilik mesyuarat', 'INV-CONTOH-003', 1, NULL, 0.00, 'Draf');
 
 -- Seed orders
@@ -160,8 +160,8 @@ INSERT INTO orders (id, po_number, tender_id, company_id, title, agency, quantit
 
 -- Seed invoices
 INSERT INTO invoices (id, invoice_no, order_ref, date, amount, status) VALUES
-('INV-CONTOH-018', 'INV-CONTOH-018', 'PO-CONTOH-018', '2026-10-14', 1800.00, 'Dihantar'),
-('INV-CONTOH-015', 'INV-CONTOH-015', 'PO-CONTOH-015', '2026-10-12', 2308.00, 'Dibayar');
+('INV-CONTOH-018', 'INV-CONTOH-018', 'PO-CONTOH-018', '2026-12-14', 1800.00, 'Dihantar'),
+('INV-CONTOH-015', 'INV-CONTOH-015', 'PO-CONTOH-015', '2026-12-12', 2308.00, 'Dibayar');
 
 -- Seed notifications
 INSERT INTO notifications (user_id, title, body, time, unread) VALUES

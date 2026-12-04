@@ -51,6 +51,7 @@ class DetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final valueColor = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -70,7 +71,7 @@ class DetailRow extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 13,
-                color: AppColors.black,
+                color: valueColor,
                 fontWeight: emphasize ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
@@ -98,9 +99,10 @@ class SectionLabel extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: AppColors.grey700,
+                letterSpacing: 0.6,
+                color: AppColors.grey500,
               ),
             ),
           ),
@@ -313,6 +315,7 @@ class SuccessView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final checkColor = Theme.of(context).colorScheme.onSurface;
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.xl),
       child: Column(
@@ -325,9 +328,9 @@ class SuccessView extends StatelessWidget {
               height: 72,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.black, width: 2),
+                border: Border.all(color: checkColor, width: 2),
               ),
-              child: const Icon(Icons.check, size: 36, color: AppColors.black),
+              child: Icon(Icons.check, size: 36, color: checkColor),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),

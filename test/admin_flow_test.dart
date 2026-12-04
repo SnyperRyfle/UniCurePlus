@@ -15,6 +15,9 @@ import 'package:findprocurement/services/dashboard_api.dart';
 import 'package:findprocurement/services/invoices_api.dart';
 import 'package:findprocurement/services/orders_api.dart';
 import 'package:findprocurement/services/tenders_api.dart';
+import 'package:findprocurement/screens/admin/admin_invitations_screen.dart';
+import 'package:findprocurement/services/company_profile_api.dart';
+import 'package:findprocurement/services/invitations_api.dart';
 
 void main() {
   group('procurement fundamentals', () {
@@ -113,6 +116,20 @@ void main() {
       expect(tender.done, isTrue);
       expect(order.done, isTrue);
       expect(invoice.done, isFalse);
+    });
+
+    test('supplier search tree traverses A-Z in-order and filters by query', () {
+      final tree = SupplierSearchTree<String>();
+      tree.insert('Zebra Supply', 'Zebra Supply');
+      tree.insert('Alpha Trading', 'Alpha Trading');
+      tree.insert('Maju Teknologi', 'Maju Teknologi');
+
+      expect(tree.length, 3);
+      expect(
+        tree.inOrder(),
+        ['Alpha Trading', 'Maju Teknologi', 'Zebra Supply'],
+      );
+      expect(tree.inOrder(query: 'maju'), ['Maju Teknologi']);
     });
   });
 
@@ -256,6 +273,121 @@ void main() {
     expect(find.text('Dibayar'), findsOneWidget);
     expect(ActionHistoryStack.instance.peek?.title, 'Invois dibayar');
   });
+
+  testWidgets('admin can publish and close an invitation', (tester) async {
+    final List invitations = [
+      {
+        'id': 'INV-1',
+        'title': 'Bekalan kertas A4',
+        'agency': 'UiTM Shah Alam',
+        'closing_date': '18 Dec 2026 · 12:00',
+        'location': 'Shah Alam, Selangor',
+        'status': 'aktif',
+        'invited_count': 1,
+        'submitted_count': 0,
+      },
+    ];
+    final client = MockClient((request) async {
+      if (request.url.path.endsWith('company_profile.php')) {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': [
+              {
+                'id': 1,
+                'name': 'Pembekal Mantap Sdn. Bhd.',
+                'registration_no': '1234567-A',
+                'category': 'Bekalan',
+                'email': 'a@contoh.com',
+                'phone': '03-12345678',
+                'address': 'Shah Alam',
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (request.method == 'GET') {
+        return http.Response(
+          jsonEncode({'success': true, 'data': invitations}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (body['action'] == 'create') {
+        final created = {
+          'id': 'INV-2',
+          'title': body['title'],
+          'agency': body['agency'],
+          'closing_date': '25 Dec 2026 · 17:00',
+          'location': body['location'],
+          'status': 'baru',
+          'invited_count': (body['company_ids'] as List).length,
+          'submitted_count': 0,
+        };
+        invitations.add(created);
+        return http.Response(
+          jsonEncode({'success': true, 'data': created}),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      if (body['action'] == 'close') {
+        final target = invitations.firstWhere(
+          (item) => item['id'] == body['invitation_id'],
+        );
+        target['status'] = 'tutup';
+        return http.Response(
+          jsonEncode({'success': true, 'data': target}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      return http.Response('{}', 400);
+    });
+    addTearDown(() {
+      client.close();
+      while (ActionHistoryStack.instance.pop() != null) {}
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminInvitationsScreen(
+          invitationsApi: InvitationsApi(client: client),
+          companyProfileApi: CompanyProfileApi(client: client),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bekalan kertas A4'), findsOneWidget);
+
+    await tester.tap(find.text('Pelawaan Baharu'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Tajuk Pelawaan'),
+      'Toner Pencetak',
+    );
+    await tester.tap(find.text('Pembekal Mantap Sdn. Bhd. (1234567-A)'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Terbitkan Pelawaan'));
+    await tester.tap(find.text('Terbitkan Pelawaan'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Toner Pencetak'), findsOneWidget);
+
+    await tester.tap(find.text('Tutup Pelawaan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Tutup Pelawaan').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tutup'), findsOneWidget);
+  });
+
 }
 
 Map<String, dynamic> _loginBody(String role) => {
