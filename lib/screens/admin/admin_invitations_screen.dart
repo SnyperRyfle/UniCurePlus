@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../models/app_models.dart';
+import '../../models/procurement_structures.dart';
 import '../../services/company_profile_api.dart';
 import '../../services/invitations_api.dart';
 
@@ -20,25 +23,105 @@ class AdminInvitationsScreen extends StatefulWidget {
 }
 
 class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
+  // Fixed-size array of 4 status filter labels.
+  static final List<String> _statusFilters = List<String>.filled(
+    4,
+    'Semua',
+    growable: false,
+  )
+    ..[1] = 'Baru'
+    ..[2] = 'Aktif'
+    ..[3] = 'Tutup';
+
   late final InvitationsApi _invitationsApi;
   late final CompanyProfileApi _companyProfileApi;
+  final TextEditingController _searchController = TextEditingController();
 
-  late Future<List<Invitation>> _invitationsFuture;
+  // Singly-linked list holding all loaded invitations.
+  final InvitationLinkedList _invitationsList = InvitationLinkedList();
+
+  // BST indexing invitations alphabetically by title for fast search.
+  SupplierSearchTree<Invitation> _invitationTree =
+      SupplierSearchTree<Invitation>();
+
+  // FIFO queue of open invitations waiting to close (nearest closing first).
+  final ProcurementQueue<Invitation> _openQueue =
+      ProcurementQueue<Invitation>();
+
   final Set<String> _closingIds = <String>{};
+
+  bool _loading = true;
+  String? _loadError;
+  int _selectedFilterIndex = 0;
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
     _invitationsApi = widget.invitationsApi ?? InvitationsApi();
     _companyProfileApi = widget.companyProfileApi ?? CompanyProfileApi();
-    _invitationsFuture = _invitationsApi.fetchAdminInvitations();
+    _loadInvitations();
   }
 
-  Future<void> _reload() async {
-    setState(() {
-      _invitationsFuture = _invitationsApi.fetchAdminInvitations();
-    });
-    await _invitationsFuture;
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _rebuildIndexes() {
+    final tree = SupplierSearchTree<Invitation>();
+    while (!_openQueue.isEmpty) {
+      _openQueue.dequeue();
+    }
+    for (final inv in _invitationsList) {
+      tree.insert(inv.title, inv);
+      if (inv.status != InvitationStatus.tutup) {
+        _openQueue.enqueue(inv);
+      }
+    }
+    _invitationTree = tree;
+  }
+
+  Future<void> _loadInvitations({bool showSpinner = true}) async {
+    if (showSpinner) {
+      setState(() {
+        _loading = true;
+        _loadError = null;
+      });
+    }
+    try {
+      final fetched = await _invitationsApi.fetchAdminInvitations();
+      if (!mounted) return;
+      setState(() {
+        _invitationsList.clear();
+        for (final inv in fetched) {
+          _invitationsList.append(inv);
+        }
+        _rebuildIndexes();
+        _loading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadError = '$error';
+      });
+    }
+  }
+
+  InvitationStatus? get _activeStatusFilter {
+    switch (_selectedFilterIndex) {
+      case 1:
+        return InvitationStatus.baru;
+      case 2:
+        return InvitationStatus.aktif;
+      case 3:
+        return InvitationStatus.tutup;
+      default:
+        return null;
+    }
   }
 
   Future<void> _handleCloseInvitation(Invitation invitation) async {
@@ -75,10 +158,14 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
         ),
       );
       if (!mounted) return;
+      setState(() {
+        _invitationsList.replaceById(updated);
+        _rebuildIndexes();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Pelawaan ${updated.id} telah ditutup.')),
       );
-      await _reload();
+      await _loadInvitations(showSpinner: false);
     } on InvitationsApiException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -110,6 +197,10 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
           timestamp: DateTime.now(),
         ),
       );
+      setState(() {
+        _invitationsList.prepend(created);
+        _rebuildIndexes();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -117,7 +208,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
           ),
         ),
       );
-      await _reload();
+      await _loadInvitations(showSpinner: false);
     }
   }
 
@@ -143,9 +234,116 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
     }
   }
 
+  Widget _buildHistoryBanner(ColorScheme scheme) {
+    final latest = ActionHistoryStack.instance.peek;
+    if (latest == null) return const SizedBox.shrink();
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.history, size: 18, color: scheme.onSecondaryContainer),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Tindakan terkini (LIFO): ${latest.title}',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                ),
+                Text(
+                  latest.subtitle,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSecondaryContainer,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              setState(() {
+                ActionHistoryStack.instance.pop();
+              });
+            },
+            child: const Text('Padam'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQueueBanner(ColorScheme scheme) {
+    final nextClosing = _openQueue.peek;
+    if (nextClosing == null) return const SizedBox.shrink();
+    final isClosing = _closingIds.contains(nextClosing.id);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.schedule_send_outlined, color: scheme.primary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Giliran Tutup Seterusnya (FIFO)',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${_openQueue.length} pelawaan aktif · ${nextClosing.id} (${nextClosing.closingDate})',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          FilledButton.tonal(
+            onPressed: isClosing
+                ? null
+                : () => _handleCloseInvitation(nextClosing),
+            child: const Text('Tutup Segera'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final Int32List counts = _invitationsList.countByStatus();
+
+    // Use BST in-order search when searching across all statuses,
+    // or linked-list traversal when filtering by status chip.
+    final List<Invitation> visibleInvitations =
+        (_selectedFilterIndex == 0 && _searchQuery.trim().isNotEmpty)
+            ? _invitationTree.inOrder(query: _searchQuery)
+            : _invitationsList.filter(
+                statusFilter: _activeStatusFilter,
+                query: _searchQuery,
+              );
 
     return Scaffold(
       appBar: AppBar(
@@ -158,7 +356,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
         actions: [
           IconButton(
             tooltip: 'Muat semula',
-            onPressed: _reload,
+            onPressed: _loadInvitations,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -168,234 +366,306 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Pelawaan Baharu'),
       ),
-      body: FutureBuilder<List<Invitation>>(
-        future: _invitationsFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.error_outline, size: 48, color: scheme.error),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Gagal memuatkan senarai pelawaan.',
-                      style: Theme.of(context).textTheme.titleMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${snapshot.error}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton.icon(
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Cuba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final invitations = snapshot.data ?? const <Invitation>[];
-          if (invitations.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.campaign_outlined,
-                      size: 56,
-                      color: scheme.outline,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Tiada pelawaan diterbitkan lagi.',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Tekan "Pelawaan Baharu" untuk menjemput pembekal berdaftar.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          return RefreshIndicator(
-            onRefresh: _reload,
-            child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-              itemCount: invitations.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                final inv = invitations[index];
-                final isClosed = inv.status == InvitationStatus.tutup;
-                final isClosing = _closingIds.contains(inv.id);
-                final progress = inv.invitedCount > 0
-                    ? (inv.submittedCount / inv.invitedCount).clamp(0.0, 1.0)
-                    : 0.0;
-
-                return Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    side: BorderSide(color: scheme.outlineVariant),
-                  ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _loadError != null
+              ? Center(
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(24),
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                inv.id,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      color: scheme.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: _statusBg(inv.status, scheme),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                inv.statusLabel,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelSmall
-                                    ?.copyWith(
-                                      color: _statusFg(inv.status, scheme),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                              ),
-                            ),
-                          ],
+                        Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: scheme.error,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'Gagal memuatkan senarai pelawaan.',
+                          style: Theme.of(context).textTheme.titleMedium,
+                          textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          inv.title,
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          _loadError!,
+                          style: Theme.of(context).textTheme.bodySmall,
+                          textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 6),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.account_balance_outlined,
-                              size: 16,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                inv.agency,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: _loadInvitations,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Cuba Lagi'),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 16,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                '${inv.location} · Tutup: ${inv.closingDate}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Tawaran diterima',
-                              style: Theme.of(context).textTheme.labelMedium,
-                            ),
-                            Text(
-                              '${inv.submittedCount} / ${inv.invitedCount} pembekal',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelMedium
-                                  ?.copyWith(fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(999),
-                          child: LinearProgressIndicator(
-                            value: progress,
-                            minHeight: 6,
-                          ),
-                        ),
-                        if (!isClosed) ...[
-                          const SizedBox(height: 12),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: OutlinedButton.icon(
-                              onPressed: isClosing
-                                  ? null
-                                  : () => _handleCloseInvitation(inv),
-                              icon: isClosing
-                                  ? const SizedBox(
-                                      width: 14,
-                                      height: 14,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : const Icon(Icons.lock_outline, size: 18),
-                              label: Text(
-                                isClosing ? 'Menutup...' : 'Tutup Pelawaan',
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
-                );
-              },
-            ),
-          );
-        },
-      ),
+                )
+              : RefreshIndicator(
+                  onRefresh: () => _loadInvitations(showSpinner: false),
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+                    children: [
+                      _buildHistoryBanner(scheme),
+                      _buildQueueBanner(scheme),
+                      TextField(
+                        controller: _searchController,
+                        decoration: InputDecoration(
+                          hintText: 'Cari tajuk pelawaan, agensi atau ID...',
+                          prefixIcon: const Icon(Icons.search),
+                          suffixIcon: _searchQuery.isNotEmpty
+                              ? IconButton(
+                                  tooltip: 'Kosongkan carian',
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                  icon: const Icon(Icons.clear),
+                                )
+                              : null,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          isDense: true,
+                        ),
+                        onChanged: (value) =>
+                            setState(() => _searchQuery = value),
+                      ),
+                      const SizedBox(height: 12),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: List<Widget>.generate(
+                            _statusFilters.length,
+                            (index) {
+                              final selected = _selectedFilterIndex == index;
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: FilterChip(
+                                  label: Text(
+                                    '${_statusFilters[index]} (${counts[index]})',
+                                  ),
+                                  selected: selected,
+                                  onSelected: (_) {
+                                    setState(
+                                      () => _selectedFilterIndex = index,
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (visibleInvitations.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.campaign_outlined,
+                                size: 56,
+                                color: scheme.outline,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                _invitationsList.isEmpty
+                                    ? 'Tiada pelawaan diterbitkan lagi.'
+                                    : 'Tiada pelawaan sepadan dengan penapis.',
+                                style: Theme.of(context).textTheme.titleMedium,
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Tekan "Pelawaan Baharu" untuk menjemput pembekal berdaftar.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        )
+                      else
+                        ...visibleInvitations.map((inv) {
+                          final isClosed = inv.status == InvitationStatus.tutup;
+                          final isClosing = _closingIds.contains(inv.id);
+                          final progress = inv.invitedCount > 0
+                              ? (inv.submittedCount / inv.invitedCount)
+                                  .clamp(0.0, 1.0)
+                              : 0.0;
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(color: scheme.outlineVariant),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            inv.id,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium
+                                                ?.copyWith(
+                                                  color: scheme.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color:
+                                                _statusBg(inv.status, scheme),
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            inv.statusLabel,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall
+                                                ?.copyWith(
+                                                  color: _statusFg(
+                                                    inv.status,
+                                                    scheme,
+                                                  ),
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      inv.title,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.account_balance_outlined,
+                                          size: 16,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            inv.agency,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.location_on_outlined,
+                                          size: 16,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            '${inv.location} · Tutup: ${inv.closingDate}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Tawaran diterima',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium,
+                                        ),
+                                        Text(
+                                          '${inv.submittedCount} / ${inv.invitedCount} pembekal',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 6),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(999),
+                                      child: LinearProgressIndicator(
+                                        value: progress,
+                                        minHeight: 6,
+                                      ),
+                                    ),
+                                    if (!isClosed) ...[
+                                      const SizedBox(height: 12),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: OutlinedButton.icon(
+                                          onPressed: isClosing
+                                              ? null
+                                              : () =>
+                                                  _handleCloseInvitation(inv),
+                                          icon: isClosing
+                                              ? const SizedBox(
+                                                  width: 14,
+                                                  height: 14,
+                                                  child:
+                                                      CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                  ),
+                                                )
+                                              : const Icon(
+                                                  Icons.lock_outline,
+                                                  size: 18,
+                                                ),
+                                          label: Text(
+                                            isClosing
+                                                ? 'Menutup...'
+                                                : 'Tutup Pelawaan',
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
     );
   }
 }
@@ -417,7 +687,8 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _agencyController = TextEditingController(text: 'UiTM Shah Alam');
-  final _locationController = TextEditingController(text: 'Shah Alam, Selangor');
+  final _locationController =
+      TextEditingController(text: 'Shah Alam, Selangor');
   final _searchController = TextEditingController();
 
   DateTime _closingDate = DateTime.now().add(const Duration(days: 7));

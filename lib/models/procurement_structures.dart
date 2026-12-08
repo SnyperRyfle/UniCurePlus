@@ -383,3 +383,141 @@ class InvoiceLinkedList {
     return counts;
   }
 }
+
+/// Singly-linked list node wrapping an [Invitation] in the admin stream.
+class InvitationNode {
+  InvitationNode(this.invitation, [this.next]);
+
+  Invitation invitation;
+  InvitationNode? next;
+}
+
+/// Singly-linked list backing `/admin/pelawaan` with O(1) prepend,
+/// in-place node replacement on close, and single-pass Int32List status counts.
+class InvitationLinkedList extends Iterable<Invitation> {
+  InvitationNode? _head;
+  InvitationNode? _tail;
+  int _length = 0;
+
+  @override
+  int get length => _length;
+
+  @override
+  bool get isEmpty => _head == null;
+
+  void clear() {
+    _head = null;
+    _tail = null;
+    _length = 0;
+  }
+
+  void append(Invitation invitation) {
+    final node = InvitationNode(invitation);
+    if (_tail == null) {
+      _head = node;
+      _tail = node;
+    } else {
+      _tail!.next = node;
+      _tail = node;
+    }
+    _length++;
+  }
+
+  void prepend(Invitation invitation) {
+    final node = InvitationNode(invitation, _head);
+    _head = node;
+    _tail ??= node;
+    _length++;
+  }
+
+  static InvitationLinkedList fromIterable(Iterable<Invitation> invitations) {
+    final list = InvitationLinkedList();
+    for (final invitation in invitations) {
+      list.append(invitation);
+    }
+    return list;
+  }
+
+  /// Replaces a matching invitation node in-place without shifting elements.
+  bool replaceById(Invitation updated) {
+    var current = _head;
+    while (current != null) {
+      if (current.invitation.id == updated.id) {
+        current.invitation = updated;
+        return true;
+      }
+      current = current.next;
+    }
+    return false;
+  }
+
+  /// Single-pass O(n) tally into a fixed-size 4-slot Int32List:
+  /// [0] = Semua, [1] = Baru, [2] = Aktif, [3] = Tutup.
+  Int32List countByStatus() {
+    final counts = Int32List(4);
+    var current = _head;
+    while (current != null) {
+      counts[0]++;
+      switch (current.invitation.status) {
+        case InvitationStatus.baru:
+          counts[1]++;
+        case InvitationStatus.aktif:
+          counts[2]++;
+        case InvitationStatus.tutup:
+          counts[3]++;
+      }
+      current = current.next;
+    }
+    return counts;
+  }
+
+  /// Traverses nodes and filters by status and/or search keyword.
+  List<Invitation> filter({
+    InvitationStatus? statusFilter,
+    String query = '',
+  }) {
+    final normalizedQuery = query.trim().toLowerCase();
+    final results = <Invitation>[];
+    var current = _head;
+    while (current != null) {
+      final inv = current.invitation;
+      final matchesStatus =
+          statusFilter == null || inv.status == statusFilter;
+      final matchesQuery = normalizedQuery.isEmpty ||
+          inv.id.toLowerCase().contains(normalizedQuery) ||
+          inv.title.toLowerCase().contains(normalizedQuery) ||
+          inv.agency.toLowerCase().contains(normalizedQuery) ||
+          inv.location.toLowerCase().contains(normalizedQuery);
+      if (matchesStatus && matchesQuery) {
+        results.add(inv);
+      }
+      current = current.next;
+    }
+    return results;
+  }
+
+  @override
+  Iterator<Invitation> get iterator => _InvitationLinkedListIterator(_head);
+}
+
+class _InvitationLinkedListIterator implements Iterator<Invitation> {
+  _InvitationLinkedListIterator(this._next);
+
+  InvitationNode? _next;
+  Invitation? _current;
+
+  @override
+  Invitation get current => _current!;
+
+  @override
+  bool moveNext() {
+    final node = _next;
+    if (node == null) {
+      _current = null;
+      return false;
+    }
+    _current = node.invitation;
+    _next = node.next;
+    return true;
+  }
+}
