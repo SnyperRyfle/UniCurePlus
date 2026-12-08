@@ -289,3 +289,97 @@ class OrderLinkedList {
     return counts;
   }
 }
+
+// Singly linked list for storing invoices
+class InvoiceNode {
+  Invoice data;
+  InvoiceNode? next;
+
+  InvoiceNode(this.data, [this.next]);
+}
+
+class InvoiceLinkedList {
+  InvoiceNode? _head;
+  InvoiceNode? _tail;
+  int _length = 0;
+
+  InvoiceLinkedList();
+
+  InvoiceNode? get head => _head;
+  int get length => _length;
+  bool get isEmpty => _head == null;
+
+  void insertAtTail(Invoice invoice) {
+    final node = InvoiceNode(invoice);
+    if (_head == null) {
+      _head = node;
+      _tail = node;
+    } else {
+      _tail!.next = node;
+      _tail = node;
+    }
+    _length++;
+  }
+
+  factory InvoiceLinkedList.fromIterable(Iterable<Invoice> invoices) {
+    final list = InvoiceLinkedList();
+    for (final invoice in invoices) {
+      list.insertAtTail(invoice);
+    }
+    return list;
+  }
+
+  bool replaceById(Invoice updated) {
+    InvoiceNode? current = _head;
+    while (current != null) {
+      if (current.data.id == updated.id) {
+        current.data = updated;
+        return true;
+      }
+      current = current.next;
+    }
+    return false;
+  }
+
+  List<Invoice> filter({
+    required String statusFilter,
+    String query = '',
+  }) {
+    final normalizedQuery = query.trim().toLowerCase();
+    final result = <Invoice>[];
+    InvoiceNode? current = _head;
+
+    while (current != null) {
+      final invoice = current.data;
+      final statusMatches =
+          statusFilter == 'Semua' || invoice.status == statusFilter;
+      final queryMatches = normalizedQuery.isEmpty ||
+          (invoice.companyName ?? '').toLowerCase().contains(normalizedQuery) ||
+          invoice.invoiceNo.toLowerCase().contains(normalizedQuery) ||
+          invoice.orderRef.toLowerCase().contains(normalizedQuery);
+
+      if (statusMatches && queryMatches) {
+        result.add(invoice);
+      }
+      current = current.next;
+    }
+    return result;
+  }
+
+  /// Single-pass O(n) tally stored in a fixed-size 3-slot Int32List array:
+  /// [0] = Semua, [1] = Dihantar, [2] = Dibayar
+  Int32List countByStatus() {
+    final counts = Int32List(3);
+    InvoiceNode? current = _head;
+    while (current != null) {
+      counts[0]++;
+      if (current.data.status == 'Dihantar') {
+        counts[1]++;
+      } else if (current.data.status == 'Dibayar') {
+        counts[2]++;
+      }
+      current = current.next;
+    }
+    return counts;
+  }
+}

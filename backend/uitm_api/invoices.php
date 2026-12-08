@@ -18,6 +18,8 @@ try {
                     o.po_number AS order_ref,
                     o.company_id,
                     COALESCE(c.name, '-') AS company_name,
+                    COALESCE(c.registration_no, '-') AS company_registration_no,
+                    COALESCE(c.category, '-') AS category,
                     o.agency,
                     DATE_FORMAT(i.date, '%Y-%m-%d') AS date,
                     i.amount,

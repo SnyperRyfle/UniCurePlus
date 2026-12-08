@@ -307,6 +307,8 @@ class Invoice extends ProcurementDocument {
   final String status; // e.g. "Dihantar", "Dibayar", "Draf"
   final int? companyId;
   final String? companyName;
+  final String? registrationNo;
+  final String? category;
   final String? agency;
 
   const Invoice({
@@ -318,6 +320,8 @@ class Invoice extends ProcurementDocument {
     required this.status,
     this.companyId,
     this.companyName,
+    this.registrationNo,
+    this.category,
     this.agency,
   });
 
