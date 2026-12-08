@@ -18,6 +18,9 @@ try {
                     o.tender_id,
                     o.company_id,
                     COALESCE(c.name, '-') AS company_name,
+                    COALESCE(c.registration_no, '-') AS registration_number,
+                    COALESCE(c.category, '-') AS category,
+                    COALESCE(DATE_FORMAT(o.created_at, '%d %b %Y'), '-') AS created_date,
                     o.title,
                     o.agency,
                     o.quantity,
@@ -47,6 +50,71 @@ try {
         if (!is_array($input)) {
             apiRespond(400, ['success' => false, 'message' => 'Invalid JSON body']);
         }
+
+        // ADDED: Handle admin delivery confirmation ('Diterima' -> 'Dihantar')
+        if (($input['action'] ?? null) === 'deliver') {
+            $orderId = isset($input['order_id']) && is_string($input['order_id'])
+                ? trim($input['order_id'])
+                : '';
+            if ($orderId === '') {
+                apiRespond(422, ['success' => false, 'message' => 'Order ID is required']);
+            }
+
+            $pdo->beginTransaction();
+            $orderQuery = $pdo->prepare(
+                'SELECT id, po_number, title, company_id, status
+                 FROM orders
+                 WHERE id = :order_id
+                 LIMIT 1
+                 FOR UPDATE'
+            );
+            $orderQuery->execute(['order_id' => $orderId]);
+            $order = $orderQuery->fetch();
+
+            if (!$order) {
+                $pdo->rollBack();
+                apiRespond(404, ['success' => false, 'message' => 'Order not found']);
+            }
+            if ($order['status'] !== 'Diterima') {
+                $pdo->rollBack();
+                apiRespond(409, [
+                    'success' => false,
+                    'message' => 'Order must be accepted before delivery confirmation',
+                ]);
+            }
+
+            $update = $pdo->prepare(
+                "UPDATE orders
+                 SET status = 'Dihantar'
+                 WHERE id = :order_id AND status = 'Diterima'"
+            );
+            $update->execute(['order_id' => $orderId]);
+            if ($update->rowCount() !== 1) {
+                $pdo->rollBack();
+                apiRespond(409, ['success' => false, 'message' => 'Could not update delivery status']);
+            }
+
+            apiNotifyCompanySuppliers(
+                $pdo,
+                (int) $order['company_id'],
+                'Penghantaran disahkan',
+                "{$order['title']} ({$order['po_number']}) · Dihantar"
+            );
+
+            $updatedQuery = $pdo->prepare(
+                $adminOrderSelect . ' WHERE o.id = :order_id'
+            );
+            $updatedQuery->execute(['order_id' => $orderId]);
+            $updatedOrder = $updatedQuery->fetch();
+            $updatedOrder['company_id'] = (int) $updatedOrder['company_id'];
+            $updatedOrder['quantity'] = (int) $updatedOrder['quantity'];
+            $updatedOrder['amount'] = (float) $updatedOrder['amount'];
+            $pdo->commit();
+
+            echo json_encode(['success' => true, 'data' => $updatedOrder]);
+            exit;
+        }
+
         if (($input['action'] ?? null) !== 'issue') {
             apiRespond(422, ['success' => false, 'message' => 'Invalid admin order action']);
         }
@@ -229,6 +297,13 @@ try {
         echo json_encode(['success' => false, 'message' => 'Order could not be accepted']);
         exit;
     }
+
+    // ADDED: Notify admins when supplier accepts a Purchase Order
+    apiNotifyAdmins(
+        $pdo,
+        'Pesanan diterima pembekal',
+        "{$order['title']} ({$order['po_number']}) · Diterima"
+    );
 
     $order['quantity'] = (int) $order['quantity'];
     $order['amount'] = (float) $order['amount'];

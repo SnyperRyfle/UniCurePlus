@@ -91,6 +91,32 @@ class OrdersApi {
     return _parseOrder(decoded['data']);
   }
 
+  // ADDED: Admin confirms delivery ('Diterima' -> 'Dihantar')
+  Future<Order> markDelivered(String orderId) async {
+    final response = await _client
+        .post(
+          _endpoint,
+          headers: {
+            'Content-Type': 'application/json',
+            ..._session.authorizationHeaders,
+          },
+          body: jsonEncode({
+            'action': 'deliver',
+            'order_id': orderId.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    final decoded = _decodeResponse(response);
+    if (response.statusCode != 200 || decoded['success'] != true) {
+      final message = decoded['message'];
+      throw OrdersApiException(
+        message is String ? message : 'Status penghantaran tidak dapat dikemas kini.',
+      );
+    }
+    return _parseOrder(decoded['data']);
+  }
+
   Future<Order> acceptOrder(String orderId) async {
     final response = await _client
         .post(

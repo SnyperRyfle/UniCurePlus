@@ -18,6 +18,7 @@ import 'package:findprocurement/services/tenders_api.dart';
 import 'package:findprocurement/screens/admin/admin_invitations_screen.dart';
 import 'package:findprocurement/services/company_profile_api.dart';
 import 'package:findprocurement/services/invitations_api.dart';
+import 'package:findprocurement/screens/admin/admin_orders_screen.dart';
 
 void main() {
   group('procurement fundamentals', () {
@@ -390,6 +391,138 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tutup'), findsOneWidget);
+  });
+
+test('order linked list tallies status counts and updates nodes in-place', () {
+    final list = OrderLinkedList.fromIterable([
+      const Order(
+        id: 'PO-1',
+        poNumber: 'PO-1',
+        title: 'Kertas A4',
+        agency: 'UiTM Shah Alam',
+        quantity: 5,
+        amount: 250,
+        status: 'Diterima',
+        companyName: 'Pembekal Mantap',
+      ),
+      const Order(
+        id: 'PO-2',
+        poNumber: 'PO-2',
+        title: 'Toner',
+        agency: 'UiTM Shah Alam',
+        quantity: 2,
+        amount: 400,
+        status: 'Pesanan baharu',
+        companyName: 'Maju Teknologi',
+      ),
+    ]);
+
+    expect(list.countByStatus(), [2, 1, 1, 0]);
+    expect(list.filter(statusFilter: 'Diterima').single.poNumber, 'PO-1');
+
+    final updated = list.replaceById(
+      const Order(
+        id: 'PO-1',
+        poNumber: 'PO-1',
+        title: 'Kertas A4',
+        agency: 'UiTM Shah Alam',
+        quantity: 5,
+        amount: 250,
+        status: 'Dihantar',
+        companyName: 'Pembekal Mantap',
+      ),
+    );
+
+    expect(updated, isTrue);
+    expect(list.countByStatus(), [2, 1, 0, 1]);
+  });
+
+  testWidgets('admin can confirm delivery of an accepted purchase order',
+      (tester) async {
+    var delivered = false;
+    late Map<String, dynamic> submittedBody;
+    final client = MockClient((request) async {
+      if (request.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'data': [
+              {
+                'id': 'PO-1',
+                'po_number': 'PO-1',
+                'tender_id': 'TWR-1',
+                'company_id': 1,
+                'company_name': 'Pembekal Mantap',
+                'registration_no': '1234567-A',
+                'title': 'Bekalan kertas',
+                'agency': 'UiTM Shah Alam',
+                'quantity': 1,
+                'amount': 100,
+                'status': delivered ? 'Dihantar' : 'Diterima',
+              },
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }
+      submittedBody = jsonDecode(request.body) as Map<String, dynamic>;
+      delivered = true;
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'id': 'PO-1',
+            'po_number': 'PO-1',
+            'tender_id': 'TWR-1',
+            'company_id': 1,
+            'company_name': 'Pembekal Mantap',
+            'registration_no': '1234567-A',
+            'title': 'Bekalan kertas',
+            'agency': 'UiTM Shah Alam',
+            'quantity': 1,
+            'amount': 100,
+            'status': 'Dihantar',
+          },
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(() {
+      client.close();
+      while (ActionHistoryStack.instance.pop() != null) {}
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AdminOrdersScreen(ordersApi: OrdersApi(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Giliran penghantaran seterusnya: PO-1'), findsOneWidget);
+
+    await tester.tap(find.text('PO-1'));
+    await tester.pumpAndSettle();
+
+// Scroll ListView up so the button is above the bottom navigation bar
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sahkan penghantaran'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sahkan'));
+    await tester.pumpAndSettle();
+
+    expect(delivered, isTrue);
+    expect(submittedBody, {'action': 'deliver', 'order_id': 'PO-1'});
+    expect(find.text('Dihantar'), findsOneWidget);
+    expect(
+      ActionHistoryStack.instance.peek?.title,
+      'Penghantaran disahkan (PO-1)',
+    );
   });
 
 }

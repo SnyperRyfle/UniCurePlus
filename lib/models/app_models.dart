@@ -7,6 +7,8 @@ export 'procurement_structures.dart'
     show
         AdminActionRecord,
         ActionHistoryStack,
+        OrderLinkedList,
+        OrderNode,
         ProcurementDocument,
         ProcurementQueue,
         ProcurementStageChain,
@@ -223,6 +225,9 @@ class Order extends ProcurementDocument {
   final String? tenderId;
   final int? companyId;
   final String? companyName;
+  final String? registrationNo;
+  final String? category;
+  final String? createdDate;
 
   const Order({
     required this.id,
@@ -235,6 +240,9 @@ class Order extends ProcurementDocument {
     this.tenderId,
     this.companyId,
     this.companyName,
+    this.registrationNo,
+    this.category,
+    this.createdDate,
   });
 
   @override
@@ -249,9 +257,9 @@ class Order extends ProcurementDocument {
     final accepted = status == 'Diterima' || status == 'Dihantar';
     final delivered = status == 'Dihantar';
     return [
-      const TimelineStep(
+      TimelineStep(
         title: 'Pesanan dikeluarkan',
-        subtitle: 'Pesanan tempatan',
+        subtitle: createdDate ?? 'Pesanan tempatan',
         done: true,
       ),
       TimelineStep(
@@ -279,6 +287,9 @@ class Order extends ProcurementDocument {
       tenderId: json['tender_id'] as String?,
       companyId: (json['company_id'] as num?)?.toInt(),
       companyName: json['company_name'] as String?,
+      registrationNo: json['registration_number'] as String?,
+      category: json['category'] as String?,
+      createdDate: json['created_date'] as String?
     );
   }
 }

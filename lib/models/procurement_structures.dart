@@ -1,4 +1,5 @@
 import 'dart:collection';
+import 'app_models.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -43,6 +44,8 @@ class ProcurementQueue<T> {
   int get length => _items.length;
 
   bool get isEmpty => _items.isEmpty;
+
+  void clear() => _items.clear();
 }
 
 class AdminActionRecord {
@@ -174,5 +177,115 @@ class _SupplierTreeNode<T> {
       results.add(node.value);
     }
     _traverseInOrder(node.right, filter, results);
+  }
+}
+
+//a singly linked list for storing suppliers
+class OrderNode {
+  Order data;
+  OrderNode? next;
+
+  OrderNode(this.data, [this.next]);
+}
+
+class OrderLinkedList {
+  OrderNode? _head;
+  OrderNode? _tail;
+  int _length = 0;
+
+  //default constructor
+  OrderLinkedList();
+
+  OrderNode? get head => _head;
+  int get length => _length;
+  bool get isEmpty => _head == null;
+
+  void clear() {
+    _head = null;
+    _tail = null;
+    _length = 0;
+  }
+
+  /// Inserts a new node at the tail in O(1) time.
+  void insertAtTail(Order order) {
+    final node = OrderNode(order);
+    if (_head == null) {
+      _head = node;
+      _tail = node;
+    } else {
+      _tail!.next = node;
+      _tail = node;
+    }
+    _length++;
+  }
+
+  /// Builds a linked list from an iterable of orders.
+  factory OrderLinkedList.fromIterable(Iterable<Order> orders) {
+    final list = OrderLinkedList();
+    for (final order in orders) {
+      list.insertAtTail(order);
+    }
+    return list;
+  }
+
+  /// Linear traversal O(n) to replace an updated Order node in-place.
+  bool replaceById(Order updated) {
+    OrderNode? current = _head;
+    while (current != null) {
+      if (current.data.id == updated.id) {
+        current.data = updated;
+        return true;
+      }
+      current = current.next;
+    }
+    return false;
+  }
+
+  /// Traverses linked nodes and returns matching items for UI rendering.
+  List<Order> filter({
+    required String statusFilter,
+    String supplierQuery = '',
+  }) {
+    final normalizedQuery = supplierQuery.trim().toLowerCase();
+    final result = <Order>[];
+    OrderNode? current = _head;
+
+    while (current != null) {
+      final order = current.data;
+      final statusMatches =
+          statusFilter == 'Semua' || order.status == statusFilter;
+      final supplierMatches = normalizedQuery.isEmpty ||
+          (order.companyName ?? '').toLowerCase().contains(normalizedQuery) ||
+          order.poNumber.toLowerCase().contains(normalizedQuery);
+
+      if (statusMatches && supplierMatches) {
+        result.add(order);
+      }
+      current = current.next;
+    }
+    return result;
+  }
+
+  /// Single-pass O(n) tally stored in a fixed-size 4-slot Int32List array:
+  /// [0] = Semua, [1] = Pesanan baharu, [2] = Diterima, [3] = Dihantar
+  Int32List countByStatus() {
+    final counts = Int32List(4);
+    OrderNode? current = _head;
+    while (current != null) {
+      counts[0]++;
+      switch (current.data.status) {
+        case 'Pesanan baharu':
+          counts[1]++;
+          break;
+        case 'Diterima':
+          counts[2]++;
+          break;
+        case 'Dihantar':
+          counts[3]++;
+          break;
+      }
+      current = current.next;
+    }
+    return counts;
   }
 }
