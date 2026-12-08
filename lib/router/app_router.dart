@@ -86,7 +86,10 @@ class AppRouter {
         ),
         GoRoute(
           path: '/admin/home',
-          builder: (_, __) => AdminHomeScreen(dashboardApi: dashboardApi),
+          builder: (_, __) => AdminHomeScreen(
+            dashboardApi: dashboardApi,
+            companyProfileApi: companyProfileApi,
+          ),
         ),
         GoRoute(                                           
           path: '/admin/pelawaan',

@@ -1,11 +1,20 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../models/app_models.dart';
-import 'auth_session.dart';
-//adding a centralized API base URL configuration supporting --dart-define overrides
 import 'api_config.dart';
+import 'auth_session.dart';
+
+class CompanyProfileApiException implements Exception {
+  final String message;
+
+  const CompanyProfileApiException(this.message);
+
+  @override
+  String toString() => message;
+}
 
 class CompanyProfileApi {
   CompanyProfileApi({http.Client? client, AuthSession? session})
@@ -20,12 +29,12 @@ class CompanyProfileApi {
   Future<CompanyProfile> fetchProfile() async {
     final response = await _client
         .get(
-          _endpoint,
-          headers: _session.authorizationHeaders,
-        )
+      _endpoint,
+      headers: _session.authorizationHeaders,
+    )
         .timeout(
-          const Duration(seconds: 10),
-        );
+      const Duration(seconds: 10),
+    );
 
     if (response.statusCode != 200) {
       throw Exception('Server returned HTTP ${response.statusCode}');
@@ -43,16 +52,17 @@ class CompanyProfileApi {
 
     return CompanyProfile.fromJson(data);
   }
+
   // ADDED: Fetch all company profiles for admin view
-Future<List<CompanyProfile>> fetchAllProfiles() async {
+  Future<List<CompanyProfile>> fetchAllProfiles() async {
     final response = await _client
         .get(
-          _endpoint,
-          headers: _session.authorizationHeaders,
-        )
+      _endpoint,
+      headers: _session.authorizationHeaders,
+    )
         .timeout(
-          const Duration(seconds: 10),
-        );
+      const Duration(seconds: 10),
+    );
 
     if (response.statusCode != 200) {
       throw Exception('Server returned HTTP ${response.statusCode}');
@@ -74,5 +84,77 @@ Future<List<CompanyProfile>> fetchAllProfiles() async {
       }
       return CompanyProfile.fromJson(item);
     }).toList(growable: false);
+  }
+
+  // ADDED: Register a new supplier company + supplier login account (admin only)
+  Future<CompanyProfile> registerVendor({
+    required String name,
+    required String registrationNo,
+    required String category,
+    required String email,
+    required String phone,
+    required String address,
+    required String username,
+    required String password,
+  }) async {
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+        _endpoint,
+        headers: {
+          'Content-Type': 'application/json',
+          ..._session.authorizationHeaders,
+        },
+        body: jsonEncode({
+          'action': 'register_vendor',
+          'name': name.trim(),
+          'registration_no': registrationNo.trim(),
+          'category': category.trim(),
+          'email': email.trim(),
+          'phone': phone.trim(),
+          'address': address.trim(),
+          'username': username.trim(),
+          'password': password,
+        }),
+      )
+          .timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw const CompanyProfileApiException(
+        'Sambungan ke server mengambil masa terlalu lama.',
+      );
+    } on http.ClientException {
+      throw const CompanyProfileApiException(
+        'Tidak dapat menyambung ke server pendaftaran pembekal.',
+      );
+    }
+
+    late final dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const CompanyProfileApiException(
+        'Server memulangkan jawapan yang tidak sah.',
+      );
+    }
+
+    if (decoded is! Map<String, dynamic>) {
+      throw const CompanyProfileApiException('Format jawapan server tidak sah.');
+    }
+
+    if (response.statusCode != 201 || decoded['success'] != true) {
+      final message = decoded['message'];
+      throw CompanyProfileApiException(
+        message is String ? message : 'Pendaftaran pembekal tidak berjaya.',
+      );
+    }
+
+    final data = decoded['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const CompanyProfileApiException(
+        'Maklumat pembekal daripada server tidak lengkap.',
+      );
+    }
+    return CompanyProfile.fromJson(data);
   }
 }
