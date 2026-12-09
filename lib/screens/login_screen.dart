@@ -52,6 +52,25 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
+  //inititalizing the login state
+  void _infoshowInfoDialog({
+    required String title,
+    required String message,
+}) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Tutup'),
+          )
+        ],
+      )
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,14 +148,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 TextButton(
-                  onPressed: () {},
-                  child: const Text('Lupa kata laluan'),
+                  onPressed: () => _infoshowInfoDialog(title: 'Lupa kata laluan', message: 'Sila hubungi pentadbir/admin'),
+                  child: const Text('Lupa kata laluan?'),
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 const Divider(),
                 const SizedBox(height: AppSpacing.sm),
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () => _infoshowInfoDialog(title: 'Daftar pembekal baharu', message: 'Pendafataran pembekal akan diuruskan oleh Pentadbir. Sila hubungan di 012...'),
                   child: const Text('Daftar pembekal baharu'),
                 ),
               ],
