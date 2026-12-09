@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../screens/home_screen.dart';
-import '../screens/login_screen.dart';
 import '../models/app_models.dart';
 import '../screens/admin/admin_home_screen.dart';
+import '../screens/admin/admin_invitations_screen.dart';
 import '../screens/admin/admin_invoices_screen.dart';
 import '../screens/admin/admin_orders_screen.dart';
 import '../screens/admin/admin_profile_screen.dart';
 import '../screens/admin/admin_tenders_screen.dart';
+import '../screens/home_screen.dart';
+import '../screens/invoice/invoice_create_screen.dart';
+import '../screens/invoice/invoice_list_screen.dart';
+import '../screens/invoice/invoice_status_screen.dart';
+import '../screens/invoice/invoice_success_screen.dart';
+import '../screens/login_screen.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/pelawaan_detail_screen.dart';
 import '../screens/pelawaan_list_screen.dart';
@@ -16,17 +21,8 @@ import '../screens/pesanan_accepted_screen.dart';
 import '../screens/pesanan_detail_screen.dart';
 import '../screens/pesanan_list_screen.dart';
 import '../screens/profile_screen.dart';
+import '../screens/splash_screen.dart';
 import '../screens/tawaran_saya_screen.dart';
-import '../services/dashboard_api.dart';
-import '../services/company_profile_api.dart'; 
-import '../services/invitations_api.dart';
-import '../services/invoices_api.dart';
-import '../services/orders_api.dart';
-import '../services/tenders_api.dart';
-import '../screens/invoice/invoice_create_screen.dart';
-import '../screens/invoice/invoice_list_screen.dart';
-import '../screens/invoice/invoice_status_screen.dart';
-import '../screens/invoice/invoice_success_screen.dart';
 import '../screens/tender/tender_delivery_record_screen.dart';
 import '../screens/tender/tender_document_screen.dart';
 import '../screens/tender/tender_price_screen.dart';
@@ -34,18 +30,24 @@ import '../screens/tender/tender_review_screen.dart';
 import '../screens/tender/tender_spec_screen.dart';
 import '../screens/tender/tender_success_screen.dart';
 import '../services/auth_session.dart';
-import '../screens/admin/admin_invitations_screen.dart';
+import '../services/company_profile_api.dart';
+import '../services/dashboard_api.dart';
+import '../services/invitations_api.dart';
+import '../services/invoices_api.dart';
+import '../services/orders_api.dart';
+import '../services/tenders_api.dart';
 
 /// Central go_router configuration for the whole app.
 class AppRouter {
   AppRouter._();
 
-  static final GoRouter router = createRouter();
+  static final GoRouter router = createRouter(initialLocation: '/splash');
 
   static GoRouter createRouter({
+    String initialLocation = '/login',
     AuthSession? authSession,
     DashboardApi? dashboardApi,
-    InvitationsApi? invitationsApi,       
+    InvitationsApi? invitationsApi,
     CompanyProfileApi? companyProfileApi,
     TendersApi? tendersApi,
     OrdersApi? ordersApi,
@@ -53,10 +55,13 @@ class AppRouter {
   }) {
     final session = authSession ?? AuthSession.instance;
     return GoRouter(
-      initialLocation: '/login',
+      initialLocation: initialLocation,
       refreshListenable: session,
       redirect: (context, state) {
         final location = state.matchedLocation;
+        if (location == '/splash') {
+          return null;
+        }
         if (!session.isAuthenticated) {
           return location == '/login' ? null : '/login';
         }
@@ -75,6 +80,10 @@ class AppRouter {
       },
       routes: [
         GoRoute(
+          path: '/splash',
+          builder: (_, __) => SplashScreen(authSession: session),
+        ),
+        GoRoute(
           path: '/login',
           builder: (_, __) => const LoginScreen(),
         ),
@@ -91,7 +100,7 @@ class AppRouter {
             companyProfileApi: companyProfileApi,
           ),
         ),
-        GoRoute(                                           
+        GoRoute(
           path: '/admin/pelawaan',
           builder: (_, __) => AdminInvitationsScreen(
             invitationsApi: invitationsApi,

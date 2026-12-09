@@ -1,38 +1,131 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="UniCurePlus — Sistem ePerolehan Mudah Alih UiTM">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="findprocurement">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="UniCurePlus">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>findprocurement</title>
+  <title>UniCurePlus · UiTM eProcurement</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #241236;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    #boot-splash {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #3B1E58 0%, #1C0D2B 100%);
+      color: #FFFFFF;
+      z-index: 9999;
+      transition: opacity 0.35s ease-out;
+    }
+
+    #boot-splash.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-badge {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid #F5B82E;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    .boot-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      margin: 0 0 6px;
+    }
+
+    .boot-subtitle {
+      font-size: 13px;
+      color: #D4C5E2;
+      margin: 0 0 24px;
+    }
+
+    .boot-bar {
+      width: 160px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .boot-bar-fill {
+      width: 45%;
+      height: 100%;
+      background: #F5B82E;
+      border-radius: 999px;
+      animation: slide 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    @keyframes slide {
+      0% { transform: translateX(-10%); }
+      100% { transform: translateX(130%); }
+    }
+  </style>
 </head>
 <body>
-  <script src="flutter_bootstrap.js" async></script>
+<div id="boot-splash">
+  <div class="boot-badge">
+    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#F5B82E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+      <line x1="12" y1="22.08" x2="12" y2="12"/>
+    </svg>
+  </div>
+  <p class="boot-title">UiTM eProcurement</p>
+  <p class="boot-subtitle">Memulakan sistem perolehan...</p>
+  <div class="boot-bar">
+    <div class="boot-bar-fill"></div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener('flutter-first-frame', function () {
+    const splash = document.getElementById('boot-splash');
+    if (splash) {
+      splash.classList.add('fade-out');
+      setTimeout(() => splash.remove(), 380);
+    }
+  });
+</script>
+<script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
