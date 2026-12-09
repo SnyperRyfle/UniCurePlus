@@ -17,6 +17,7 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen>
     with SingleTickerProviderStateMixin {
+  final _formKey = GlobalKey<FormState>();
   final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   late final AnimationController _animController;
@@ -25,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   bool _obscure = true;
   bool _isSubmitting = false;
+  bool _submitted = false;
   String? _errorMessage;
 
   @override
@@ -56,15 +58,16 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Future<void> _login() async {
-    if (_userCtrl.text.trim().isEmpty || _passCtrl.text.isEmpty) {
-      setState(() => _errorMessage = 'Masukkan nama pengguna dan kata laluan.');
+    setState(() {
+      _submitted = true;
+      _errorMessage = null;
+    });
+
+    if (!(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
-    setState(() {
-      _isSubmitting = true;
-      _errorMessage = null;
-    });
+    setState(() => _isSubmitting = true);
 
     try {
       await AuthSession.instance.login(
@@ -175,92 +178,112 @@ class _LoginScreenState extends State<LoginScreen>
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(AppSpacing.xl),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              const Text(
-                                'Log masuk',
-                                style: TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xs),
-                              const Text(
-                                'Akaun pembekal & pentadbir UiTM eProcurement',
-                                style: TextStyle(
-                                  color: AppColors.grey500,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: AppSpacing.xl),
-                              LabeledField(
-                                label: 'Pengguna',
-                                child: TextField(
-                                  controller: _userCtrl,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Contoh: Mr. Krabs',
-                                    prefixIcon:
-                                    Icon(Icons.person_outline, size: 20),
+                          child: Form(
+                            key: _formKey,
+                            autovalidateMode: _submitted
+                                ? AutovalidateMode.onUserInteraction
+                                : AutovalidateMode.disabled,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                const Text(
+                                  'Log masuk',
+                                  style: TextStyle(
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                              ),
-                              LabeledField(
-                                label: 'Masukkan kata laluan anda',
-                                child: TextField(
-                                  controller: _passCtrl,
-                                  obscureText: _obscure,
-                                  onSubmitted: (_) =>
-                                  _isSubmitting ? null : _login(),
-                                  decoration: InputDecoration(
-                                    hintText: 'Kata laluan',
-                                    prefixIcon: const Icon(
-                                      Icons.lock_outline,
-                                      size: 20,
-                                    ),
-                                    suffixIcon: IconButton(
-                                      icon: Icon(
-                                        _obscure
-                                            ? Icons.visibility_off
-                                            : Icons.visibility,
-                                        size: 20,
-                                      ),
-                                      onPressed: () =>
-                                          setState(() => _obscure = !_obscure),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (_errorMessage != null) ...[
-                                const SizedBox(height: AppSpacing.sm),
-                                Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(
-                                    color: AppColors.danger,
+                                const SizedBox(height: AppSpacing.xs),
+                                const Text(
+                                  'Akaun pembekal & pentadbir UiTM eProcurement',
+                                  style: TextStyle(
+                                    color: AppColors.grey500,
                                     fontSize: 13,
                                   ),
-                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: AppSpacing.xl),
+                                LabeledField(
+                                  label: 'Pengguna',
+                                  child: TextFormField(
+                                    controller: _userCtrl,
+                                    textInputAction: TextInputAction.next,
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.trim().isEmpty) {
+                                        return 'Sila masukkan nama pengguna.';
+                                      }
+                                      return null;
+                                    },
+                                    decoration: const InputDecoration(
+                                      hintText: 'Contoh: Mr. Krabs',
+                                      prefixIcon:
+                                      Icon(Icons.person_outline, size: 20),
+                                    ),
+                                  ),
+                                ),
+                                LabeledField(
+                                  label: 'Masukkan kata laluan anda',
+                                  child: TextFormField(
+                                    controller: _passCtrl,
+                                    obscureText: _obscure,
+                                    textInputAction: TextInputAction.done,
+                                    onFieldSubmitted: (_) =>
+                                    _isSubmitting ? null : _login(),
+                                    validator: (value) {
+                                      if (value == null || value.isEmpty) {
+                                        return 'Sila masukkan kata laluan.';
+                                      }
+                                      return null;
+                                    },
+                                    decoration: InputDecoration(
+                                      hintText: 'Kata laluan',
+                                      prefixIcon: const Icon(
+                                        Icons.lock_outline,
+                                        size: 20,
+                                      ),
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscure
+                                              ? Icons.visibility_off
+                                              : Icons.visibility,
+                                          size: 20,
+                                        ),
+                                        onPressed: () => setState(
+                                                () => _obscure = !_obscure),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_errorMessage != null) ...[
+                                  const SizedBox(height: AppSpacing.sm),
+                                  Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: AppColors.danger,
+                                      fontSize: 13,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
+                                const SizedBox(height: AppSpacing.md),
+                                PrimaryButton(
+                                  label: _isSubmitting
+                                      ? 'Sedang log masuk...'
+                                      : 'Log masuk',
+                                  onPressed: _isSubmitting ? null : _login,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                TextButton(
+                                  onPressed: () => _showInfoDialog(
+                                    icon: Icons.lock_reset_outlined,
+                                    title: 'Lupa kata laluan',
+                                    message:
+                                    'Sila hubungi pentadbir sistem UiTM eProcurement untuk menetapkan semula kata laluan akaun anda.',
+                                  ),
+                                  child: const Text('Lupa kata laluan?'),
                                 ),
                               ],
-                              const SizedBox(height: AppSpacing.md),
-                              PrimaryButton(
-                                label: _isSubmitting
-                                    ? 'Sedang log masuk...'
-                                    : 'Log masuk',
-                                onPressed: _isSubmitting ? null : _login,
-                              ),
-                              const SizedBox(height: AppSpacing.sm),
-                              TextButton(
-                                onPressed: () => _showInfoDialog(
-                                  icon: Icons.lock_reset_outlined,
-                                  title: 'Lupa kata laluan',
-                                  message:
-                                  'Sila hubungi pentadbir sistem UiTM eProcurement untuk menetapkan semula kata laluan akaun anda.',
-                                ),
-                                child: const Text('Lupa kata laluan?'),
-                              ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
