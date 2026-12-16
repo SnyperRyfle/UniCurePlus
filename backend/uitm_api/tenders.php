@@ -16,7 +16,7 @@ try {
                     t.invitation_id,
                     t.company_id,
                     COALESCE(c.name, '-') AS company_name,
-                    COALESCE(c.registration_number, '-') AS registration_number,
+                    COALESCE(c.registration_no, '-') AS registration_number,
                     COALESCE(c.category, '-') AS category,
                     COALESCE(i.agency, '-') AS agency,
                     COALESCE(DATE_FORMAT(t.submitted_date, '%d %b %Y'), '-') AS submitted_date,

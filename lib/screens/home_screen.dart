@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../models/app_models.dart';
 import '../models/dashboard_summary.dart';
 import '../services/dashboard_api.dart';
@@ -43,16 +44,20 @@ class _HomeScreenState extends State<HomeScreen> {
       body: FutureBuilder<DashboardSummary>(
         future: _dashboardFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
+          Widget content;
 
-          if (snapshot.hasError) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            content = const Center(
+              key: ValueKey('loading'),
+              child: CircularProgressIndicator(),
+            );
+          } else if (snapshot.hasError) {
             final error = snapshot.error;
             final message = error is DashboardApiException
                 ? error.message
                 : 'Dashboard tidak dapat dimuat daripada server.';
-            return Center(
+            content = Center(
+              key: const ValueKey('error'),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
@@ -68,13 +73,23 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             );
+          } else if (snapshot.data == null) {
+            content = const Center(
+              key: ValueKey('empty'),
+              child: Text('Dashboard tidak tersedia.'),
+            );
+          } else {
+            content = KeyedSubtree(
+              key: const ValueKey('loaded'),
+              child: _buildDashboard(context, snapshot.data!),
+            );
           }
 
-          final summary = snapshot.data;
-          if (summary == null) {
-            return const Center(child: Text('Dashboard tidak tersedia.'));
-          }
-          return _buildDashboard(context, summary);
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 280),
+            switchInCurve: Curves.easeOut,
+            child: content,
+          );
         },
       ),
     );
@@ -83,23 +98,30 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildDashboard(BuildContext context, DashboardSummary summary) {
     final unreadCount = summary.unreadNotifications;
 
-
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
-        const Text(
-          'Selamat datang',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          summary.companyName,
-          style: const TextStyle(color: AppColors.grey500, fontSize: 13),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'SSM: ${summary.ssmNo}',
-          style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+        FadeSlideIn(
+          index: 0,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Selamat datang',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                summary.companyName,
+                style: const TextStyle(color: AppColors.grey500, fontSize: 13),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'SSM: ${summary.ssmNo}',
+                style: const TextStyle(color: AppColors.grey500, fontSize: 12),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         LayoutBuilder(
@@ -112,46 +134,65 @@ class _HomeScreenState extends State<HomeScreen> {
             final cards = [
               SizedBox(
                 width: cardWidth,
-                child: _StatCard(
-                  value: '${summary.activeInvitations}',
-                  label: 'Pelawaan terbuka',
-                  onTap: () => context.go('/pelawaan'),
+                child: FadeSlideIn(
+                  index: 1,
+                  child: _StatCard(
+                    icon: Icons.campaign_outlined,
+                    value: '${summary.activeInvitations}',
+                    label: 'Pelawaan terbuka',
+                    onTap: () => context.go('/pelawaan'),
+                  ),
                 ),
               ),
               SizedBox(
                 width: cardWidth,
-                child: _StatCard(
-                  value: '${summary.submittedTenders}',
-                  label: 'Tawaran aktif',
-                  onTap: () => context.go('/tawaran-saya'),
+                child: FadeSlideIn(
+                  index: 2,
+                  child: _StatCard(
+                    icon: Icons.description_outlined,
+                    value: '${summary.submittedTenders}',
+                    label: 'Tawaran aktif',
+                    onTap: () => context.go('/tawaran-saya'),
+                  ),
                 ),
               ),
               SizedBox(
                 width: cardWidth,
-                child: _StatCard(
-                  value: '${summary.newOrders}',
-                  label: 'Pesanan baharu',
-                  onTap: () => context.go('/pesanan'),
+                child: FadeSlideIn(
+                  index: 3,
+                  child: _StatCard(
+                    icon: Icons.shopping_bag_outlined,
+                    value: '${summary.newOrders}',
+                    label: 'Pesanan baharu',
+                    onTap: () => context.go('/pesanan'),
+                  ),
                 ),
               ),
               SizedBox(
                 width: cardWidth,
-                child: _StatCard(
-                  value: '${summary.unpaidInvoices}',
-                  label: 'Invois belum dibayar',
-                  onTap: () => context.go('/invois'),
+                child: FadeSlideIn(
+                  index: 4,
+                  child: _StatCard(
+                    icon: Icons.receipt_long_outlined,
+                    value: '${summary.unpaidInvoices}',
+                    label: 'Invois belum dibayar',
+                    onTap: () => context.go('/invois'),
+                  ),
                 ),
               ),
               SizedBox(
                 width: isWide ? cardWidth : constraints.maxWidth,
-                child: _InboxCard(
-                  unreadCount: unreadCount,
-                  onTap: () async {
-                   await context.push('/notifikasi');
-                   if (mounted){
-                    _retry();
-                   }
-                  },
+                child: FadeSlideIn(
+                  index: 5,
+                  child: _InboxCard(
+                    unreadCount: unreadCount,
+                    onTap: () async {
+                      await context.push('/notifikasi');
+                      if (mounted) {
+                        _retry();
+                      }
+                    },
+                  ),
                 ),
               ),
             ];
@@ -164,45 +205,59 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
         const SizedBox(height: AppSpacing.xl),
-        const SectionLabel('Tarikh tutup terdekat'),
-        if (summary.nearestInvitation != null)
-          Card(
-            child: ListTile(
-              title: Text(
-                summary.nearestInvitation!.title,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(summary.nearestInvitation!.closingDate),
-              trailing: StatusPill(label: summary.nearestInvitation!.status),
-              onTap: () =>
-                  context.go('/pelawaan/${summary.nearestInvitation!.id}'),
-            ),
-          )
-        else
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(AppSpacing.lg),
-              child: Center(
-                child: Text(
-                  'Tiada pelawaan terbuka',
-                  style: TextStyle(color: AppColors.grey500),
+        FadeSlideIn(
+          index: 6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionLabel('Tarikh tutup terdekat'),
+              if (summary.nearestInvitation != null)
+                Card(
+                  child: ListTile(
+                    title: Text(
+                      summary.nearestInvitation!.title,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(summary.nearestInvitation!.closingDate),
+                    trailing:
+                    StatusPill(label: summary.nearestInvitation!.status),
+                    onTap: () => context
+                        .go('/pelawaan/${summary.nearestInvitation!.id}'),
+                  ),
+                )
+              else
+                const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(AppSpacing.lg),
+                    child: Center(
+                      child: Text(
+                        'Tiada pelawaan terbuka',
+                        style: TextStyle(color: AppColors.grey500),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ),
+            ],
           ),
-        const SizedBox(height: AppSpacing.xl),
-        Row(
-          children: [
-            const Expanded(child: SectionLabel('Aktiviti terkini')),
-            TextButton(
-              onPressed: () => context.go('/pesanan'),
-              child: const Text('Lihat semua'),
-            ),
-          ],
         ),
-        Card(
-          child: summary.recentActivities.isEmpty
-              ? const Padding(
+        const SizedBox(height: AppSpacing.xl),
+        FadeSlideIn(
+          index: 7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Expanded(child: SectionLabel('Aktiviti terkini')),
+                  TextButton(
+                    onPressed: () => context.go('/pesanan'),
+                    child: const Text('Lihat semua'),
+                  ),
+                ],
+              ),
+              Card(
+                child: summary.recentActivities.isEmpty
+                    ? const Padding(
                   padding: EdgeInsets.all(AppSpacing.lg),
                   child: Center(
                     child: Text(
@@ -211,11 +266,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 )
-              : Column(
+                    : Column(
                   children: [
                     for (var index = 0;
-                        index < summary.recentActivities.length;
-                        index++) ...[
+                    index < summary.recentActivities.length;
+                    index++) ...[
                       if (index > 0) const Divider(height: 1),
                       _RecentActivityTile(
                         activity: summary.recentActivities[index],
@@ -223,6 +278,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ],
                 ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -275,14 +333,22 @@ class _RecentActivityTile extends StatelessWidget {
 }
 
 class _StatCard extends StatelessWidget {
+  final IconData icon;
   final String value;
   final String label;
   final VoidCallback? onTap;
 
-  const _StatCard({required this.value, required this.label, this.onTap});
+  const _StatCard({
+    required this.icon,
+    required this.value,
+    required this.label,
+    this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(AppSpacing.radius),
@@ -292,10 +358,25 @@ class _StatCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color:
+                  isDark ? const Color(0xFF342B40) : AppColors.purple100,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: isDark ? AppColors.brandGold : AppColors.brandPurple,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 value,
                 style:
-                    const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
@@ -361,7 +442,7 @@ class _InboxCard extends StatelessWidget {
                       right: -9,
                       child: Container(
                         constraints:
-                            const BoxConstraints(minWidth: 20, minHeight: 20),
+                        const BoxConstraints(minWidth: 20, minHeight: 20),
                         padding: const EdgeInsets.symmetric(horizontal: 5),
                         alignment: Alignment.center,
                         decoration: const BoxDecoration(

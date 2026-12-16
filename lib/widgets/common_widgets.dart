@@ -323,14 +323,21 @@ class SuccessView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: checkColor, width: 2),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.75, end: 1.0),
+              duration: const Duration(milliseconds: 420),
+              curve: Curves.easeOutBack,
+              builder: (context, scale, child) =>
+                  Transform.scale(scale: scale, child: child),
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: checkColor, width: 2),
+                ),
+                child: Icon(Icons.check, size: 36, color: checkColor),
               ),
-              child: Icon(Icons.check, size: 36, color: checkColor),
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
@@ -349,6 +356,40 @@ class SuccessView extends StatelessWidget {
           ...actions,
         ],
       ),
+    );
+  }
+}
+
+//adding a FadeSlideIn
+class FadeSlideIn extends StatelessWidget {
+  final Widget child;
+  final int index;
+  final double offsetY;
+
+  const FadeSlideIn({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.offsetY = 14,
+});
+
+  @override
+  Widget build(BuildContext context) {
+    final cappedIndex = index.clamp(0, 8);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: 1.0),
+      duration: Duration(milliseconds: 320 + (cappedIndex * 55)),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, animatedChild) {
+        return Opacity(
+          opacity: value,
+          child: Transform.translate(
+            offset: Offset(0, offsetY * (1 - value)),
+            child: animatedChild,
+          ),
+        );
+      },
+      child: child,
     );
   }
 }

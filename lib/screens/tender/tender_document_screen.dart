@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:file_picker/file_picker.dart';
 import '../../data/tender_draft_store.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
@@ -18,6 +19,32 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
   final _draft = TenderDraftStore.instance;
   String? _errorMessage;
 
+  Future<void> _pickFile() async {
+    final result = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'doc', 'docx'],
+    );
+
+    if (result.isEmpty) {
+      setState(() => _errorMessage = 'Tiada dokumen yang dipilih.');
+      return;
+    }
+
+    final picked = result.single;
+    final fileSize = await picked.length() ?? 0;
+    if (fileSize > 10 * 1024 * 1024) {
+      setState(() => _errorMessage = 'Dokumen terlalu besar (maksimum 10MB).');
+      return;
+    }
+
+    setState(() {
+      _errorMessage = null;
+      if (!_draft.documents.contains(picked.name)) {
+        _draft.addDocument(picked.name);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final docs = _draft.documents;
@@ -33,27 +60,20 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         ),
         const SizedBox(height: AppSpacing.lg),
         OutlinedButton.icon(
-          onPressed: () {
-            setState(() {
-              _errorMessage = null;
-              _draft.addDocument('Dokumen_sokongan_${docs.length + 1}.pdf');
-            });
-          },
+          onPressed: _pickFile,
           icon: const Icon(Icons.upload_file_outlined, size: 18),
           label: const Text('Muat naik dokumen'),
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(50),
           ),
         ),
-    //adding a showline error in case if no document is uploaded
-    if(_errorMessage != null) ...[
-      const SizedBox(height: AppSpacing.sm),
-      Text(
-        _errorMessage!,
-        style: const TextStyle(color: AppColors.danger, fontSize: 13),
-      ),
-    ],
-
+        if (_errorMessage != null) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            _errorMessage!,
+            style: const TextStyle(color: AppColors.danger, fontSize: 13),
+          ),
+        ],
         const SizedBox(height: AppSpacing.lg),
         if (docs.isEmpty)
           const Card(
@@ -73,15 +93,15 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
             ),
           ),
         ...docs.map((name) => Card(
-              child: ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: Text(name),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close, size: 18),
-                  onPressed: () => setState(() => _draft.removeDocument(name)),
-                ),
-              ),
-            )),
+          child: ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(name),
+            trailing: IconButton(
+              icon: const Icon(Icons.close, size: 18),
+              onPressed: () => setState(() => _draft.removeDocument(name)),
+            ),
+          ),
+        )),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Dokumen cadangan'),
         const Card(
@@ -104,14 +124,15 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         PrimaryButton(
           label: 'Seterusnya: Semak',
           onPressed: () {
-            if(docs.isEmpty) {
+            if (docs.isEmpty) {
               setState(
-                () => _errorMessage = 'Sila muat naik sekurang-kurangnya satu dokumen sokongan.',
+                    () => _errorMessage =
+                'Sila muat naik sekurang-kurangnya satu dokumen sokongan.',
               );
               return;
             }
             context.go('/tawaran/baru/semak');
-          }
+          },
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
