@@ -157,4 +157,71 @@ class CompanyProfileApi {
     }
     return CompanyProfile.fromJson(data);
   }
+  //adding an update vendor action from the admin side
+  Future<CompanyProfile> updateVendor({
+    required int companyId,
+    required String category,
+    required String email,
+    required String phone,
+    required String address,
+    String newPassword = '',
+  }) async {
+    late final http.Response response;
+    try {
+      response = await _client
+          .post(
+        _endpoint,
+        headers: {
+          'Content-Type': 'application/json',
+          ..._session.authorizationHeaders,
+        },
+        body: jsonEncode({
+          'action': 'update_vendor',
+          'company_id': companyId,
+          'category': category.trim(),
+          'email': email.trim(),
+          'phone': phone.trim(),
+          'address': address.trim(),
+          if (newPassword.isNotEmpty) 'new_password': newPassword,
+        }),
+      )
+          .timeout(const Duration(seconds: 10));
+    } on TimeoutException {
+      throw const CompanyProfileApiException(
+        'Sambungan ke server mengambil masa terlalu lama.',
+      );
+    } on http.ClientException {
+      throw const CompanyProfileApiException(
+        'Tidak dapat menyambung ke server kemaskini pembekal.',
+      );
+    }
+
+    late final dynamic decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const CompanyProfileApiException(
+        'Server memulangkan jawapan yang tidak sah.',
+      );
+    }
+
+    if (decoded is! Map<String, dynamic>) {
+      throw const CompanyProfileApiException('Format jawapan server tidak sah.');
+    }
+
+    if (response.statusCode != 200 || decoded['success'] != true) {
+      final message = decoded['message'];
+      throw CompanyProfileApiException(
+        message is String ? message : 'Kemaskini pembekal tidak berjaya.',
+      );
+    }
+
+    final data = decoded['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const CompanyProfileApiException(
+        'Maklumat pembekal dari server tidak lengkap.',
+      );
+    }
+    return CompanyProfile.fromJson(data);
+  }
 }

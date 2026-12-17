@@ -47,6 +47,97 @@ try {
         $username = trim((string) ($input['username'] ?? ''));
         $password = (string) ($input['password'] ?? '');
 
+        //updating vendor action with the address phone etc from the admin
+        if ($action === 'update_vendor') {
+            $companyId = isset($input['company_id']) && is_numeric($input['company_id'])
+                ? (int) $input['company_id']
+                : 0;
+            $category = trim((string) ($input['category'] ?? ''));
+            $email = trim((string) ($input['email'] ?? ''));
+            $phone = trim((string) ($input['phone'] ?? ''));
+            $address = trim((string) ($input['address'] ?? ''));
+            $newPassword = (string) ($input['new_password'] ?? '');
+
+            if ($companyId <= 0) {
+                apiRespond(422, ['success' => false, 'message' => 'Pembekal tidak sah']);
+            }
+            if ($category === '') {
+                apiRespond(422, ['success' => false, 'message' => 'Kategori diperlukan']);
+            }
+            if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                apiRespond(422, ['success' => false, 'message' => 'Format e-mel tidak sah']);
+            }
+            if ($newPassword !== '' && strlen($newPassword) < 6) {
+                apiRespond(422, ['success' => false, 'message' => 'Kata laluan baharu mestilah sekurang-kurangnya 6 aksara']);
+            }
+
+            $pdo->beginTransaction();
+
+            $check = $pdo->prepare('SELECT id, name, registration_no FROM company_profiles WHERE id = :id LIMIT 1 FOR UPDATE');
+            $check->execute(['id' => $companyId]);
+            $company = $check->fetch();
+
+            if (!$company) {
+                $pdo->rollBack();
+                apiRespond(404, ['success' => false, 'message' => 'Profil syarikat tidak dijumpai']);
+            }
+
+            $updateCompany = $pdo->prepare(
+                'UPDATE company_profiles
+                 SET category = :category,
+                     email = :email,
+                     phone = :phone,
+                     address = :address
+                 WHERE id = :id'
+            );
+            $updateCompany->execute([
+                'category' => $category,
+                'email' => $email !== '' ? $email : null,
+                'phone' => $phone !== '' ? $phone : null,
+                'address' => $address !== '' ? $address : null,
+                'id' => $companyId,
+            ]);
+
+            $passwordReset = false;
+            if ($newPassword !== '') {
+                $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+                if ($passwordHash === false) {
+                    throw new RuntimeException('Could not hash supplier password');
+                }
+                $updateUser = $pdo->prepare(
+                    "UPDATE users
+                     SET password = :password
+                     WHERE company_id = :company_id AND role = 'supplier'"
+                );
+                $updateUser->execute([
+                    'password' => $passwordHash,
+                    'company_id' => $companyId,
+                ]);
+                $passwordReset = $updateUser->rowCount() > 0;
+            }
+
+            $pdo->commit();
+
+            echo json_encode([
+                'success' => true,
+                'password_reset' => $passwordReset,
+                'data' => [
+                    'id' => (int) $company['id'],
+                    'name' => $company['name'],
+                    'registration_no' => $company['registration_no'],
+                    'category' => $category,
+                    'email' => $email !== '' ? $email : '-',
+                    'phone' => $phone !== '' ? $phone : '-',
+                    'address' => $address !== '' ? $address : '-',
+                ],
+            ]);
+            exit;
+        }
+
+        if ($action !== 'register_vendor') {
+            apiRespond(422, ['success' => false, 'message' => 'Tindakan pendaftaran tidak sah']);
+        }
+
         if ($name === '' || $registrationNo === '' || $category === '' || $username === '' || $password === '') {
             apiRespond(422, ['success' => false, 'message' => 'Nama syarikat, no. SSM, kategori, nama pengguna dan kata laluan diperlukan']);
         }

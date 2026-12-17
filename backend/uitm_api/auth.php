@@ -14,6 +14,58 @@ try {
         if (!is_array($input)) {
             apiRespond(400, ['success' => false, 'message' => 'Invalid JSON body']);
         }
+    //additional code for changing password for suppliers
+    if (($input['action'] ?? null) === 'change_password') {
+                $user = apiRequireUser($pdo);
+
+                $currentPassword = isset($input['current_password']) && is_string($input['current_password'])
+                    ? $input['current_password']
+                    : '';
+                $newPassword = isset($input['new_password']) && is_string($input['new_password'])
+                    ? $input['new_password']
+                    : '';
+
+                if ($currentPassword === '' || $newPassword === '') {
+                    apiRespond(422, ['success' => false, 'message' => 'Kata laluan semasa dan baharu diperlukan']);
+                }
+                if (strlen($newPassword) < 6) {
+                    apiRespond(422, ['success' => false, 'message' => 'Kata laluan baharu mestilah sekurang-kurangnya 6 aksara']);
+                }
+                if (hash_equals($currentPassword, $newPassword)) {
+                    apiRespond(422, ['success' => false, 'message' => 'Kata laluan baharu mesti berbeza daripada kata laluan semasa']);
+                }
+
+                $check = $pdo->prepare('SELECT password FROM users WHERE id = :id LIMIT 1');
+                $check->execute(['id' => $user['id']]);
+                $row = $check->fetch();
+
+                $validCurrent = false;
+                if ($row) {
+                    $validCurrent = password_verify($currentPassword, $row['password'])
+                        || hash_equals((string) $row['password'], $currentPassword);
+                }
+
+                if (!$row || !$validCurrent) {
+                    apiRespond(401, ['success' => false, 'message' => 'Kata laluan semasa tidak tepat']);
+                }
+
+                $newHash = password_hash($newPassword, PASSWORD_DEFAULT);
+                if ($newHash === false) {
+                    throw new RuntimeException('Could not hash new password');
+                }
+
+                $update = $pdo->prepare('UPDATE users SET password = :password WHERE id = :id');
+                $update->execute([
+                    'password' => $newHash,
+                    'id' => $user['id'],
+                ]);
+
+                echo json_encode([
+                    'success' => true,
+                    'message' => 'Kata laluan berjaya dikemas kini',
+                ]);
+                exit;
+            }
 
         $username = isset($input['username']) && is_string($input['username'])
             ? trim($input['username'])

@@ -71,6 +71,32 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     }
   }
 
+  Future<void> _openManageVendorModal() async {
+    final updated = await showModalBottomSheet<CompanyProfile>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _ManageVendorSheet(
+        companyProfileApi: _companyProfileApi,
+      ),
+    );
+
+    if (updated != null && mounted) {
+      ActionHistoryStack.instance.push(
+        AdminActionRecord(
+          title: 'Vendor dikemas kini',
+          subtitle: '${updated.name} (${updated.registrationNo})',
+          timestamp: DateTime.now(),
+        ),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Maklumat ${updated.name} berjaya dikemas kini.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -100,6 +126,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           return _DashboardContent(
             summary: summary,
             onRegisterVendor: _openRegisterVendorModal,
+            onManageVendor: _openManageVendorModal,
           );
         },
       ),
@@ -110,10 +137,12 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
 class _DashboardContent extends StatelessWidget {
   final DashboardSummary summary;
   final VoidCallback onRegisterVendor;
+  final VoidCallback onManageVendor;
 
   const _DashboardContent({
     required this.summary,
     required this.onRegisterVendor,
+    required this.onManageVendor,
   });
 
   @override
@@ -158,29 +187,79 @@ class _DashboardContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.lg),
-        Card(
-          child: ListTile(
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppColors.purple100,
-                borderRadius: BorderRadius.circular(10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 600;
+
+            final registerCard = Card(
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.purple100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.person_add_alt_1_outlined,
+                    color: AppColors.brandPurple,
+                  ),
+                ),
+                title: const Text(
+                  'Daftar vendor baru',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Daftarkan profil syarikat & akaun log masuk pembekal baharu',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onRegisterVendor,
               ),
-              child: const Icon(
-                Icons.person_add_alt_1_outlined,
-                color: AppColors.brandPurple,
+            );
+
+            final manageCard = Card(
+              child: ListTile(
+                leading: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.purple100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(
+                    Icons.manage_accounts_outlined,
+                    color: AppColors.brandPurple,
+                  ),
+                ),
+                title: const Text(
+                  'Uruskan vendor',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Kemas kini maklumat syarikat & tetapkan semula kata laluan',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: onManageVendor,
               ),
-            ),
-            title: const Text(
-              'Daftar vendor baru',
-              style: TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: const Text(
-              'Daftarkan profil syarikat & akaun log masuk pembekal baharu',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: onRegisterVendor,
-          ),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: registerCard),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: manageCard),
+                ],
+              );
+            }
+
+            return Column(
+              children: [
+                registerCard,
+                const SizedBox(height: AppSpacing.md),
+                manageCard,
+              ],
+            );
+          },
         ),
         const SizedBox(height: AppSpacing.xl),
         const SectionLabel('Tarikh tutup terdekat'),
@@ -486,6 +565,299 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                   _submitting ? 'Mendaftarkan...' : 'Daftarkan Pembekal',
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ManageVendorSheet extends StatefulWidget {
+  final CompanyProfileApi companyProfileApi;
+
+  const _ManageVendorSheet({required this.companyProfileApi});
+
+  @override
+  State<_ManageVendorSheet> createState() => _ManageVendorSheetState();
+}
+
+class _ManageVendorSheetState extends State<_ManageVendorSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _categoryController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+
+  List<CompanyProfile> _vendors = const [];
+  CompanyProfile? _selectedVendor;
+  bool _loadingVendors = true;
+  String? _loadError;
+  bool _obscurePassword = true;
+  bool _submitting = false;
+  String? _submitError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVendors();
+  }
+
+  @override
+  void dispose() {
+    _categoryController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _addressController.dispose();
+    _newPasswordController.dispose();
+    super.dispose();
+  }
+
+  String _clean(String value) => value == '-' ? '' : value;
+
+  void _selectVendor(CompanyProfile? vendor) {
+    setState(() {
+      _selectedVendor = vendor;
+      _submitError = null;
+      _newPasswordController.clear();
+      if (vendor != null) {
+        _categoryController.text = _clean(vendor.category);
+        _emailController.text = _clean(vendor.email);
+        _phoneController.text = _clean(vendor.phone);
+        _addressController.text = _clean(vendor.address);
+      } else {
+        _categoryController.clear();
+        _emailController.clear();
+        _phoneController.clear();
+        _addressController.clear();
+      }
+    });
+  }
+
+  Future<void> _loadVendors() async {
+    setState(() {
+      _loadingVendors = true;
+      _loadError = null;
+    });
+    try {
+      final list = await widget.companyProfileApi.fetchAllProfiles();
+      if (!mounted) return;
+      setState(() {
+        _vendors = list.where((v) => v.id != null).toList(growable: false);
+        _loadingVendors = false;
+      });
+      if (_vendors.isNotEmpty) {
+        _selectVendor(_vendors.first);
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loadingVendors = false;
+        _loadError = 'Gagal memuatkan senarai pembekal: $error';
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    final vendor = _selectedVendor;
+    if (vendor == null || vendor.id == null) return;
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    setState(() {
+      _submitting = true;
+      _submitError = null;
+    });
+
+    try {
+      final updated = await widget.companyProfileApi.updateVendor(
+        companyId: vendor.id!,
+        category: _categoryController.text,
+        email: _emailController.text,
+        phone: _phoneController.text,
+        address: _addressController.text,
+        newPassword: _newPasswordController.text,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(updated);
+    } on CompanyProfileApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _submitError = error.message);
+    } finally {
+      if (mounted) {
+        setState(() => _submitting = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Uruskan Vendor',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed:
+                    _submitting ? null : () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_loadingVendors)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_loadError != null)
+                Column(
+                  children: [
+                    Text(
+                      _loadError!,
+                      style: const TextStyle(color: AppColors.danger),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _loadVendors,
+                      child: const Text('Cuba lagi'),
+                    ),
+                  ],
+                )
+              else if (_vendors.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(
+                      child: Text('Tiada pembekal berdaftar ditemui.'),
+                    ),
+                  )
+                else ...[
+                    const SectionLabel('Pilih Pembekal'),
+                    DropdownButtonFormField<CompanyProfile>(
+                      initialValue: _selectedVendor,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Syarikat Pembekal',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: _vendors
+                          .map(
+                            (v) => DropdownMenuItem<CompanyProfile>(
+                          value: v,
+                          child: Text(
+                            '${v.name} (${v.registrationNo})',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                          .toList(growable: false),
+                      onChanged: _submitting ? null : _selectVendor,
+                    ),
+                    const SizedBox(height: 16),
+                    const SectionLabel('Kemas Kini Maklumat'),
+                    TextFormField(
+                      controller: _categoryController,
+                      decoration: const InputDecoration(
+                        labelText: 'Kategori Bekalan / Perkhidmatan',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Kategori diperlukan'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'E-mel Syarikat',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'No. Telefon',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: _addressController,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Alamat Syarikat',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const SectionLabel('Tetap Semula Kata Laluan (Pilihan)'),
+                    TextFormField(
+                      controller: _newPasswordController,
+                      obscureText: _obscurePassword,
+                      decoration: InputDecoration(
+                        labelText: 'Kata Laluan Baharu',
+                        hintText: 'Biarkan kosong jika tidak mahu tukar',
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                      ),
+                      validator: (v) {
+                        if (v != null && v.isNotEmpty && v.length < 6) {
+                          return 'Kata laluan mestilah sekurang-kurangnya 6 aksara';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (_submitError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _submitError!,
+                        style: const TextStyle(color: AppColors.danger),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _submitting ? null : _submit,
+                      icon: _submitting
+                          ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                          : const Icon(Icons.save_outlined),
+                      label: Text(
+                        _submitting ? 'Menyimpan...' : 'Simpan Perubahan',
+                      ),
+                    ),
+                  ],
             ],
           ),
         ),
