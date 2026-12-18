@@ -5,7 +5,7 @@ import '../models/app_models.dart';
 import '../models/dashboard_summary.dart';
 import '../services/dashboard_api.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_nav.dart';
+import '../widgets/supplier_drawer.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
 
@@ -39,8 +39,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const BrandAppBar(),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 0),
+      appBar: BrandAppBar(
+        onNotificationsTap: () async {
+          await context.push('/notifikasi');
+          if (mounted) _retry();
+        },
+      ),
+      drawer: const SupplierDrawer(currentRoute: '/home'),
       body: FutureBuilder<DashboardSummary>(
         future: _dashboardFuture,
         builder: (context, snapshot) {
@@ -96,7 +101,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDashboard(BuildContext context, DashboardSummary summary) {
-    final unreadCount = summary.unreadNotifications;
 
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
@@ -177,21 +181,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     value: '${summary.unpaidInvoices}',
                     label: 'Invois belum dibayar',
                     onTap: () => context.go('/invois'),
-                  ),
-                ),
-              ),
-              SizedBox(
-                width: isWide ? cardWidth : constraints.maxWidth,
-                child: FadeSlideIn(
-                  index: 5,
-                  child: _InboxCard(
-                    unreadCount: unreadCount,
-                    onTap: () async {
-                      await context.push('/notifikasi');
-                      if (mounted) {
-                        _retry();
-                      }
-                    },
                   ),
                 ),
               ),
@@ -381,94 +370,6 @@ class _StatCard extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 label,
-                style: const TextStyle(color: AppColors.grey500, fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InboxCard extends StatelessWidget {
-  final int unreadCount;
-  final VoidCallback onTap;
-
-  const _InboxCard({required this.unreadCount, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final badgeText = unreadCount > 99 ? '99+' : '$unreadCount';
-
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppSpacing.radius),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF342B40)
-                          : AppColors.purple100,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  Positioned.fill(
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: Icon(
-                        Icons.notifications_outlined,
-                        color: isDark
-                            ? AppColors.brandGold
-                            : AppColors.brandPurple,
-                        size: 28,
-                      ),
-                    ),
-                  ),
-                  if (unreadCount > 0)
-                    Positioned(
-                      top: -6,
-                      right: -9,
-                      child: Container(
-                        constraints:
-                        const BoxConstraints(minWidth: 20, minHeight: 20),
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFD32F2F),
-                          borderRadius: BorderRadius.all(Radius.circular(10)),
-                        ),
-                        child: Text(
-                          badgeText,
-                          style: const TextStyle(
-                            color: AppColors.white,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              const Text(
-                'Peti masuk',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                unreadCount == 0 ? 'Tiada notifikasi baharu' : 'Belum dibaca',
                 style: const TextStyle(color: AppColors.grey500, fontSize: 12),
               ),
             ],

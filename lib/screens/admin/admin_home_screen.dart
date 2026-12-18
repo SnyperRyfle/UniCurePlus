@@ -6,7 +6,7 @@ import '../../models/dashboard_summary.dart';
 import '../../services/company_profile_api.dart';
 import '../../services/dashboard_api.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/admin_bottom_nav.dart';
+import '../../widgets/admin_drawer.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
 
@@ -101,7 +101,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AdminBottomNav(currentIndex: 0),
+      drawer: const AdminDrawer(currentRoute: '/admin/home'),
       body: FutureBuilder<DashboardSummary>(
         future: _future,
         builder: (context, snapshot) {

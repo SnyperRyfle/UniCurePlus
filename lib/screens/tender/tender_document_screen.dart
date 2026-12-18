@@ -9,7 +9,10 @@ import 'tender_step_scaffold.dart';
 
 /// V06 - Tawaran: Dokumen (step 3 of 4)
 class TenderDocumentScreen extends StatefulWidget {
-  const TenderDocumentScreen({super.key});
+  const TenderDocumentScreen({super.key, this.onPickFile});
+
+  /// Optional test hook returning a file name to bypass native FilePicker.
+  final Future<String?> Function()? onPickFile;
 
   @override
   State<TenderDocumentScreen> createState() => _TenderDocumentScreenState();
@@ -20,6 +23,20 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
   String? _errorMessage;
 
   Future<void> _pickFile() async {
+    if (widget.onPickFile != null) {
+      final fileName = await widget.onPickFile!();
+      if (fileName == null || fileName.isEmpty) {
+        setState(() => _errorMessage = 'Tiada dokumen yang dipilih.');
+        return;
+      }
+      setState(() {
+        _errorMessage = null;
+        if (!_draft.documents.contains(fileName)) {
+          _draft.addDocument(fileName);
+        }
+      });
+      return;
+    }
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'doc', 'docx'],

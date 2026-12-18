@@ -23,99 +23,98 @@ void main() {
   });
 
   testWidgets('lists supplier tenders and opens delivery record details',
-      (tester) async {
-    final client = MockClient((_) async => http.Response('{}', 200));
-    final tendersApi = _FakeTendersApi(
-      client: client,
-      tenders: const [
-        Tender(
-          id: 'TWR-CONTOH-011',
-          title: 'Bekalan kertas A4',
-          invitationId: 'INV-CONTOH-001',
-          submittedDate: '14 Oct 2026',
-          amount: 2308.00,
-          status: 'Dihantar',
-        ),
-      ],
-    );
-    final router = _createRouter(tendersApi: tendersApi);
-    addTearDown(() {
-      router.dispose();
-      client.close();
-    });
+          (tester) async {
+        final client = MockClient((_) async => http.Response('{}', 200));
+        final tendersApi = _FakeTendersApi(
+          client: client,
+          tenders: const [
+            Tender(
+              id: 'TWR-CONTOH-011',
+              title: 'Bekalan kertas A4',
+              invitationId: 'INV-CONTOH-001',
+              submittedDate: '14 Oct 2026',
+              amount: 2308.00,
+              status: 'Dihantar',
+            ),
+          ],
+        );
+        final router = _createRouter(tendersApi: tendersApi);
+        addTearDown(() {
+          router.dispose();
+          client.close();
+        });
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
 
-    expect(find.text('Bekalan kertas A4'), findsOneWidget);
-    expect(find.text('RM2308.00'), findsOneWidget);
+        expect(find.text('Bekalan kertas A4'), findsOneWidget);
+        expect(find.text('RM2308.00'), findsOneWidget);
 
-    await tester.tap(find.text('Bekalan kertas A4'));
-    await tester.pumpAndSettle();
+        await tester.tap(find.text('Bekalan kertas A4'));
+        await tester.pumpAndSettle();
 
-    expect(find.text('Rekod penghantaran'), findsOneWidget);
-    expect(find.text('TWR-CONTOH-011'), findsOneWidget);
-  });
+        expect(find.text('Rekod penghantaran'), findsOneWidget);
+        expect(find.text('TWR-CONTOH-011'), findsOneWidget);
+      });
 
   testWidgets('completes 4-step tender wizard and submits to API',
-      (tester) async {
-    final client = MockClient((_) async => http.Response('{}', 200));
-    final tendersApi = _FakeTendersApi(client: client, tenders: const []);
-    final invitationsApi = _FakeInvitationsApi(client: client);
-    final router = _createRouter(
-      tendersApi: tendersApi,
-      invitationsApi: invitationsApi,
-      initialLocation: '/tawaran/baru/spesifikasi?inv=INV-CONTOH-003',
-    );
-    addTearDown(() {
-      router.dispose();
-      client.close();
-    });
+          (tester) async {
+        final client = MockClient((_) async => http.Response('{}', 200));
+        final tendersApi = _FakeTendersApi(client: client, tenders: const []);
+        final invitationsApi = _FakeInvitationsApi(client: client);
+        final router = _createRouter(
+          tendersApi: tendersApi,
+          invitationsApi: invitationsApi,
+          initialLocation: '/tawaran/baru/spesifikasi?inv=INV-CONTOH-003',
+        );
+        addTearDown(() {
+          router.dispose();
+          client.close();
+        });
 
-    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-    await tester.pumpAndSettle();
+        await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+        await tester.pumpAndSettle();
 
-    // Step 1: Select specification
-    await tester.tap(find.byType(DropdownButtonFormField<String>));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(DummyData.specifications[1]).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Seterusnya: Harga'));
-    await tester.pumpAndSettle();
+        // Step 1: Select specification
+        await tester.tap(find.byType(DropdownButtonFormField<String>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(DummyData.specifications[1]).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Seterusnya: Harga'));
+        await tester.pumpAndSettle();
 
-    // Step 2: Price
-    expect(find.text('Tawaran harga'), findsOneWidget);
-    await tester.tap(find.text('Seterusnya: Dokumen'));
-    await tester.pumpAndSettle();
+        // Step 2: Price
+        expect(find.text('Tawaran harga'), findsOneWidget);
+        await tester.tap(find.text('Seterusnya: Dokumen'));
+        await tester.pumpAndSettle();
 
-    // Step 3: Upload document
-    expect(find.text('Dokumen tawaran'), findsOneWidget);
-    await tester.tap(find.text('Muat naik dokumen'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Seterusnya: Semak'));
-    await tester.pumpAndSettle();
+        // Step 3: Upload document
+        expect(find.text('Dokumen tawaran'), findsOneWidget);
+        await tester.tap(find.text('Muat naik dokumen'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Seterusnya: Semak'));
+        await tester.pumpAndSettle();
 
-    // Step 4: Review & submit
-    expect(find.text('Semak & hantar'), findsOneWidget);
-    expect(find.text('Perabot bilik mesyuarat'), findsOneWidget);
-    
+        // Step 4: Review & submit
+        expect(find.text('Semak & hantar'), findsOneWidget);
+        expect(find.text('Perabot bilik mesyuarat'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.byType(CheckboxListTile),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('RM1150.00'), findsOneWidget);
-    await tester.tap(find.byType(CheckboxListTile));
-    await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byType(CheckboxListTile),
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text('RM1150.00'), findsOneWidget);
+        await tester.tap(find.byType(CheckboxListTile));
+        await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Hantar tawaran'));
-    await tester.pumpAndSettle();
+        await tester.tap(find.text('Hantar tawaran'));
+        await tester.pumpAndSettle();
 
-    expect(tendersApi.lastSubmittedInvitationId, 'INV-CONTOH-003');
-    expect(tendersApi.lastSubmittedAmount, 1150.00);
-    expect(find.text('Tawaran dihantar'), findsOneWidget);
-  });
+        expect(tendersApi.lastSubmittedInvitationId, 'INV-CONTOH-003');
+        expect(tendersApi.lastSubmittedAmount, 1150.00);
+        expect(find.text('Tawaran dihantar'), findsOneWidget);
+      });
 }
 
 GoRouter _createRouter({
@@ -143,7 +142,9 @@ GoRouter _createRouter({
       ),
       GoRoute(
         path: '/tawaran/baru/dokumen',
-        builder: (_, __) => const TenderDocumentScreen(),
+        builder: (_, __) => TenderDocumentScreen(
+          onPickFile: () async => 'dokumen_sokongan.pdf',
+        ),
       ),
       GoRoute(
         path: '/tawaran/baru/semak',
@@ -196,14 +197,14 @@ class _FakeInvitationsApi extends InvitationsApi {
 
   @override
   Future<List<Invitation>> fetchInvitations() async => const [
-        Invitation(
-          id: 'INV-CONTOH-003',
-          title: 'Perabot bilik mesyuarat',
-          agency: 'UiTM Shah Alam',
-          closingDate: '30 Oct 2026 · 12:00',
-          location: 'Shah Alam, Selangor',
-          status: InvitationStatus.aktif,
-          eligibilityStatus: 'viewed',
-        ),
-      ];
+    Invitation(
+      id: 'INV-CONTOH-003',
+      title: 'Perabot bilik mesyuarat',
+      agency: 'UiTM Shah Alam',
+      closingDate: '30 Oct 2026 · 12:00',
+      location: 'Shah Alam, Selangor',
+      status: InvitationStatus.aktif,
+      eligibilityStatus: 'viewed',
+    ),
+  ];
 }
