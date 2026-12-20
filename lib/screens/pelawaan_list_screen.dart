@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 import '../models/app_models.dart';
 import '../services/invitations_api.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/supplier_drawer.dart';
 
 /// V02 - Pelawaan (Invitations list with search + tabs)
 class PelawaanListScreen extends StatefulWidget {
@@ -58,7 +58,7 @@ List<Invitation> _filter(List<Invitation> items) {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
+      drawer: const SupplierDrawer(currentRoute: '/pelawaan'),
       body: Column(
         children: [
           Padding(

@@ -3,9 +3,9 @@ import 'package:go_router/go_router.dart';
 import '../models/app_models.dart';
 import '../services/tenders_api.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/supplier_drawer.dart';
 
 /// V08 - Tawaran saya (My tenders)
 class TawaranSayaScreen extends StatefulWidget {
@@ -54,7 +54,7 @@ class _TawaranSayaScreenState extends State<TawaranSayaScreen> {
 
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
+      drawer: const SupplierDrawer(currentRoute: '/tawaran'),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

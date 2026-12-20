@@ -7,6 +7,7 @@ import '../../models/app_models.dart';
 import '../../models/procurement_structures.dart';
 import '../../services/company_profile_api.dart';
 import '../../services/invitations_api.dart';
+import '../../widgets/admin_drawer.dart';
 
 class AdminInvitationsScreen extends StatefulWidget {
   const AdminInvitationsScreen({
@@ -361,6 +362,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
           ),
         ],
       ),
+      drawer: const AdminDrawer(currentRoute: '/admin/pelawaan'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateModal,
         icon: const Icon(Icons.add),

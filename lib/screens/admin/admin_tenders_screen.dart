@@ -4,9 +4,9 @@ import '../../models/app_models.dart';
 import '../../services/orders_api.dart';
 import '../../services/tenders_api.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/admin_drawer.dart';
 
 class AdminTendersScreen extends StatefulWidget {
   final TendersApi? tendersApi;
@@ -204,7 +204,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AdminBottomNav(currentIndex: 1),
+      drawer: const AdminDrawer(currentRoute: '/admin/tawaran'),
       body: FutureBuilder<List<Tender>>(
         future: _future,
         builder: (context, snapshot) {
