@@ -6,9 +6,9 @@ import '../../models/app_models.dart';
 import '../../models/procurement_structures.dart';
 import '../../services/invoices_api.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/admin_drawer.dart';
 
 class AdminInvoicesScreen extends StatefulWidget {
   final InvoicesApi? invoicesApi;
@@ -168,7 +168,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AdminBottomNav(currentIndex: 3),
+      drawer: const AdminDrawer(currentRoute: '/admin/invois'),
       body: FutureBuilder<InvoiceLinkedList>(
         future: _future,
         builder: (context, snapshot) {

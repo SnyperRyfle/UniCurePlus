@@ -4,9 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../models/app_models.dart';
 import '../services/orders_api.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/supplier_drawer.dart';
 
 /// V09 - Pesanan tempatan (Local orders list)
 class PesananListScreen extends StatefulWidget {
@@ -39,7 +39,7 @@ class _PesananListScreenState extends State<PesananListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
+      drawer: const SupplierDrawer(currentRoute: '/pesanan'),
       body: FutureBuilder<List<Order>>(
         future: _ordersFuture,
         builder: (context, snapshot) {

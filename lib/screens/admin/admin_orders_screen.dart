@@ -1,13 +1,12 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 
 import '../../models/app_models.dart';
 import '../../services/orders_api.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/admin_drawer.dart';
 
 class AdminOrdersScreen extends StatefulWidget {
   final OrdersApi? ordersApi;
@@ -169,7 +168,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AdminBottomNav(currentIndex: 2),
+      drawer: const AdminDrawer(currentRoute: '/admin/pesanan'),
       body: FutureBuilder<OrderLinkedList>(
         future: _future,
         builder: (context, snapshot) {
