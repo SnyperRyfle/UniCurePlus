@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../services/auth_session.dart';
 import '../../theme/app_theme.dart';
-import '../../widgets/admin_bottom_nav.dart';
 import '../../widgets/brand_app_bar.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/admin_drawer.dart';
 
 class AdminProfileScreen extends StatefulWidget {
   final AuthSession? authSession;
@@ -17,28 +16,12 @@ class AdminProfileScreen extends StatefulWidget {
 }
 
 class _AdminProfileScreenState extends State<AdminProfileScreen> {
-  bool _loggingOut = false;
-
-  Future<void> _logout() async {
-    setState(() => _loggingOut = true);
-    try {
-      await (widget.authSession ?? AuthSession.instance).logout();
-      if (mounted) context.go('/login');
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString())),
-      );
-      setState(() => _loggingOut = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final session = widget.authSession ?? AuthSession.instance;
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AdminBottomNav(currentIndex: 4),
+      drawer: const AdminDrawer(currentRoute: '/admin/profil'),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
@@ -66,11 +49,6 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
                 ],
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          ElevatedButton(
-            onPressed: _loggingOut ? null : _logout,
-            child: Text(_loggingOut ? 'Sedang log keluar...' : 'Log keluar'),
           ),
         ],
       ),

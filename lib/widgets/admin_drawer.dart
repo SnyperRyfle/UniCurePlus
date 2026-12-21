@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/app_theme.dart';
+import '../services/auth_session.dart';
 
 class AdminDrawer extends StatelessWidget {
   final String currentRoute;
@@ -108,23 +109,29 @@ class AdminDrawer extends StatelessWidget {
               ],
             ),
           ),
-          if (onLogout != null) ...[
-            const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: ListTile(
-                leading: const Icon(Icons.logout, color: AppColors.danger),
-                title: const Text(
-                  'Log keluar',
-                  style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: ListTile(
+              leading: const Icon(Icons.logout, color: AppColors.danger),
+              title: const Text(
+                'Log keluar',
+                style: TextStyle(
+                  color: AppColors.danger,
+                  fontWeight: FontWeight.w600,
                 ),
-                onTap: () {
-                  Navigator.of(context).pop();
-                  onLogout!();
-                },
               ),
+              onTap: () async {
+                Navigator.of(context).pop();
+                if (onLogout != null) {
+                  onLogout!();
+                } else {
+                  await AuthSession.instance.logout();
+                  if (context.mounted) context.go('/login');
+                }
+              },
             ),
-          ],
+          ),
         ],
       ),
     );

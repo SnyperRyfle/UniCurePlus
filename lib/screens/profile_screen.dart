@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_models.dart';
-import '../services/auth_api.dart';
-import '../services/auth_session.dart';
 import '../services/company_profile_api.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_bottom_nav.dart';
 import '../widgets/brand_app_bar.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/primary_button.dart';
+import '../widgets/supplier_drawer.dart';
 
 /// V15 - Profil syarikat (Company profile)
 class ProfileScreen extends StatefulWidget {
@@ -23,7 +20,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final CompanyProfileApi _profileApi; //holding client and session for API calls
   late Future<CompanyProfile> _profileFuture; // this code will hold the future for the profile data
-  bool _isLoggingOut = false;
 
   @override
   void initState() {
@@ -39,33 +35,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
   }
 
-  Future<void> _logout() async {
-    setState(() => _isLoggingOut = true);
-    try {
-      await AuthSession.instance.logout();
-    } on AuthApiException catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
-      );
-      setState(() => _isLoggingOut = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     
     return Scaffold(
       appBar: const BrandAppBar(),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
+      drawer: const SupplierDrawer(currentRoute: '/profil'),
       body: FutureBuilder<CompanyProfile>(
         future: _profileFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
-          } 
-          
-if (snapshot.hasError || !snapshot.hasData) {
+          }
+
+          if (snapshot.hasError || !snapshot.hasData) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
@@ -77,13 +60,6 @@ if (snapshot.hasError || !snapshot.hasData) {
                     ElevatedButton(
                       onPressed: _retry,
                       child: const Text('Cuba lagi'),
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    PrimaryButton(
-                      label:
-                          _isLoggingOut ? 'Sedang log keluar...' : 'Log keluar',
-                      icon: Icons.logout,
-                      onPressed: _isLoggingOut ? null : _logout,
                     ),
                   ],
                 ),
@@ -144,18 +120,12 @@ if (snapshot.hasError || !snapshot.hasData) {
                   DetailRow(label: 'Telefon', value: c.phone),
                   const Divider(),
                   DetailRow(label: 'Alamat', value: c.address),
-                ],
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          PrimaryButton(
-            label: _isLoggingOut ? 'Sedang log keluar...' : 'Log keluar',
-            icon: Icons.logout,
-            onPressed: _isLoggingOut ? null : _logout,
-          ),
-        ],
-      );
+            ],
+          );
         },
       ),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../theme/app_theme.dart';
+import '../services/auth_session.dart';
 
 class SupplierDrawer extends StatelessWidget {
   final String currentRoute;
@@ -125,7 +126,6 @@ class SupplierDrawer extends StatelessWidget {
               ],
             ),
           ),
-          if (onLogout != null) ...[
             const Divider(height: 1),
             Padding(
               padding: const EdgeInsets.all(12),
@@ -138,13 +138,17 @@ class SupplierDrawer extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                onTap: () {
+                onTap: () async {
                   Navigator.of(context).pop();
-                  onLogout!();
+                  if (onLogout != null) {
+                    onLogout!();
+                  } else {
+                    await AuthSession.instance.logout();
+                    if (context.mounted) context.go('/login');
+                  }
                 },
               ),
             ),
-          ],
         ],
       ),
     );
