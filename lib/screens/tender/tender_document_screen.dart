@@ -6,6 +6,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/common_widgets.dart';
 import '../../widgets/primary_button.dart';
 import 'tender_step_scaffold.dart';
+import '../../widgets/document_upload_box.dart';
 
 /// V06 - Tawaran: Dokumen (step 3 of 4)
 class TenderDocumentScreen extends StatefulWidget {
@@ -76,13 +77,10 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
           style: TextStyle(color: AppColors.grey700, fontSize: 13),
         ),
         const SizedBox(height: AppSpacing.lg),
-        OutlinedButton.icon(
-          onPressed: _pickFile,
-          icon: const Icon(Icons.upload_file_outlined, size: 18),
-          label: const Text('Muat naik dokumen'),
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-          ),
+        DocumentUploadBox(
+          recommendedText:
+              'PDF, JPG, JPEG, DOC, DOCX (Maks 10 MB) · Disyorkan: Sijil pendaftaran syarikat, Surat pengalaman',
+          onPickFile: _pickFile,
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: AppSpacing.sm),
@@ -91,24 +89,6 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
             style: const TextStyle(color: AppColors.danger, fontSize: 13),
           ),
         ],
-        const SizedBox(height: AppSpacing.lg),
-        if (docs.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(AppSpacing.xl),
-              child: Center(
-                child: Column(
-                  children: [
-                    Icon(Icons.cloud_upload_outlined,
-                        size: 40, color: AppColors.grey300),
-                    SizedBox(height: AppSpacing.md),
-                    Text('Tiada dokumen dimuat naik',
-                        style: TextStyle(color: AppColors.grey500)),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ...docs.map((name) => Card(
           child: ListTile(
             leading: const Icon(Icons.description_outlined),
@@ -121,20 +101,42 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         )),
         const SizedBox(height: AppSpacing.lg),
         const SectionLabel('Dokumen cadangan'),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.picture_as_pdf_outlined),
-            title: Text('Sijil pendaftaran syarikat'),
-            subtitle: Text('Sertakan salinan terkini'),
-          ),
-        ),
         const SizedBox(height: AppSpacing.sm),
-        const Card(
-          child: ListTile(
-            leading: Icon(Icons.picture_as_pdf_outlined),
-            title: Text('Surat Contoh Sdn. Bhd.'),
-            subtitle: Text('Surat pengalaman'),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth >= 600;
+final card1 = _SuggestedDocCard(
+              title: 'Sijil pendaftaran syarikat',
+              subtitle: 'Sila pastikan salinan terkini dimuat naik',
+              uploadedFileName: _findUploadedDoc(docs, ['sijil', 'ssm', 'daftar']),
+              onRemove: (file) => setState(() => _draft.removeDocument(file)),
+            );
+            final card2 = _SuggestedDocCard(
+              title: 'Surat pengalaman',
+              subtitle: 'Sila pastikan dokumen yang betul dimuat naik',
+              uploadedFileName: _findUploadedDoc(docs, ['surat', 'pengalaman']),
+              showRecommendedBadge: true,
+              onRemove: (file) => setState(() => _draft.removeDocument(file)),
+            );
+
+            if (isWide) {
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: card1),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(child: card2),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                card1,
+                const SizedBox(height: AppSpacing.sm),
+                card2,
+              ],
+            );
+          },
         ),
       ],
       actions: [
@@ -158,6 +160,132 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
               .showSnackBar(const SnackBar(content: Text('Draf disimpan'))),
         ),
       ],
+    );
+  }
+}
+String? _findUploadedDoc(List<String> docs, List<String> keywords) {
+  for (final doc in docs) {
+    final lower = doc.toLowerCase();
+    if (keywords.any((k) => lower.contains(k))) return doc;
+  }
+  return null;
+}
+
+class _SuggestedDocCard extends StatelessWidget {
+  const _SuggestedDocCard({
+    required this.title,
+    required this.subtitle,
+    required this.onRemove,
+    this.uploadedFileName,
+    this.showRecommendedBadge = false,
+  });
+
+  final String title;
+  final String subtitle;
+  final String? uploadedFileName;
+  final bool showRecommendedBadge;
+  final ValueChanged<String> onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final isUploaded = uploadedFileName != null;
+
+    return Card(
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: isUploaded
+              ? const Color(0xFF2E7D32).withValues(alpha: 0.4)
+              : AppColors.grey300,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isUploaded
+                    ? const Color(0xFFE8F5E9)
+                    : AppColors.brandPurple.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(
+                isUploaded
+                    ? Icons.check_circle_outline
+                    : Icons.picture_as_pdf_outlined,
+                color: isUploaded
+                    ? const Color(0xFF2E7D32)
+                    : AppColors.brandPurple,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13.5,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (showRecommendedBadge && !isUploaded) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.brandGold.withValues(alpha: 0.25),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: const Text(
+                            'Disyorkan',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF7A5900),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    isUploaded ? 'Dimuat naik · $uploadedFileName' : subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isUploaded
+                          ? const Color(0xFF2E7D32)
+                          : AppColors.grey700,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (isUploaded)
+              IconButton(
+                icon: const Icon(Icons.close, size: 18),
+                tooltip: 'Buang dokumen',
+                onPressed: () => onRemove(uploadedFileName!),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -90,7 +90,7 @@ void main() {
 
         // Step 3: Upload document
         expect(find.text('Dokumen tawaran'), findsOneWidget);
-        await tester.tap(find.text('Muat naik dokumen'));
+        await tester.tap(find.text('Pilih fail'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Seterusnya: Semak'));
         await tester.pumpAndSettle();
