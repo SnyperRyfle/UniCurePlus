@@ -156,7 +156,22 @@ class StepHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: List.generate(steps.length, (i) {
-        final active = i <= currentIndex;
+        final isCompleted = i < currentIndex;
+        final isCurrent = i == currentIndex;
+        final reached = isCompleted || isCurrent;
+
+        final circleColor = isCurrent
+            ? AppColors.brandGold
+            : isCompleted
+                ? AppColors.brandPurple
+                : AppColors.grey300;
+
+        final contentColor = isCurrent
+            ? const Color(0xFF1F1F29)
+            : isCompleted
+                ? AppColors.white
+                : AppColors.grey700;
+
         return Expanded(
           child: Column(
             children: [
@@ -167,30 +182,31 @@ class StepHeader extends StatelessWidget {
                       height: 2,
                       color: i == 0
                           ? Colors.transparent
-                          : (active
+                          : (reached
                               ? AppColors.brandPurple
                               : AppColors.grey300),
                     ),
                   ),
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor:
-                        active ? AppColors.brandPurple : AppColors.grey300,
-                    child: Text(
-                      '${i + 1}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: active ? AppColors.white : AppColors.grey700,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    backgroundColor: circleColor,
+                    child: isCompleted
+                        ? Icon(Icons.check, size: 14, color: contentColor)
+                        : Text(
+                            '${i + 1}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: contentColor,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                   ),
                   Expanded(
                     child: Container(
                       height: 2,
                       color: i == steps.length - 1
                           ? Colors.transparent
-                          : (i < currentIndex
+                          : (isCompleted
                               ? AppColors.brandPurple
                               : AppColors.grey300),
                     ),
@@ -203,8 +219,8 @@ class StepHeader extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10,
-                  color: active ? AppColors.brandPurple : AppColors.grey500,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  color: reached ? AppColors.brandPurple : AppColors.grey500,
+                  fontWeight: isCurrent ? FontWeight.w800 : (reached ? FontWeight.w600 : FontWeight.w500),
                 ),
               ),
             ],
@@ -390,6 +406,77 @@ class FadeSlideIn extends StatelessWidget {
         );
       },
       child: child,
+    );
+  }
+}
+
+class ErrorBanner extends StatelessWidget {
+  final String? title;
+  final String message;
+
+  const ErrorBanner({
+    super.key,
+    this.title,
+    required this.message,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    //dark mode colors are a bit different, so we need to check the theme brightness
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgColor = isDark ? const Color(0xFF3A1E22) : const Color(0xFFFEF2F2);
+    final borderColor =
+        isDark ? const Color(0xFF7F1D1D) : const Color(0xFFFECACA);
+    final dangerColor = isDark ? const Color(0xFFFCA5A5) : AppColors.danger;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: borderColor),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.error_outline_rounded,
+              size: 18,
+              color: dangerColor,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null) ...[
+                  Text(
+                    title!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: dangerColor,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                ],
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: dangerColor,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -84,9 +84,9 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: AppSpacing.sm),
-          Text(
-            _errorMessage!,
-            style: const TextStyle(color: AppColors.danger, fontSize: 13),
+          ErrorBanner(
+            title: 'Ralat: Dokumen Diperlukan.',
+            message: _errorMessage!,
           ),
         ],
         ...docs.map((name) => Card(
@@ -105,7 +105,7 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 600;
-final card1 = _SuggestedDocCard(
+            final card1 = _SuggestedDocCard(
               title: 'Sijil pendaftaran syarikat',
               subtitle: 'Sila pastikan salinan terkini dimuat naik',
               uploadedFileName: _findUploadedDoc(docs, ['sijil', 'ssm', 'daftar']),

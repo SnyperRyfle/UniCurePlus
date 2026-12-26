@@ -254,15 +254,10 @@ class _LoginScreenState extends State<LoginScreen>
                                     ),
                                   ),
                                 ),
-                                if (_errorMessage != null) ...[
-                                  const SizedBox(height: AppSpacing.sm),
-                                  Text(
-                                    _errorMessage!,
-                                    style: const TextStyle(
-                                      color: AppColors.danger,
-                                      fontSize: 13,
-                                    ),
-                                    textAlign: TextAlign.center,
+                                  if (_errorMessage != null) ...[
+                                    const SizedBox(height: AppSpacing.xs),
+                                    ErrorBanner(
+                                    message: _errorMessage!,
                                   ),
                                 ],
                                 const SizedBox(height: AppSpacing.md),

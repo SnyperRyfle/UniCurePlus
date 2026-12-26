@@ -29,25 +29,15 @@ try {
             exit;
         }
 
-        // Admin POST: register a new supplier company + supplier login account
+        // Admin POST: update an existing vendor or register a new supplier company + login account
         $input = json_decode(file_get_contents('php://input'), true);
         if (!is_array($input)) {
             apiRespond(400, ['success' => false, 'message' => 'Invalid JSON body']);
         }
-        if (($input['action'] ?? null) !== 'register_vendor') {
-            apiRespond(422, ['success' => false, 'message' => 'Tindakan pendaftaran tidak sah']);
-        }
 
-        $name = trim((string) ($input['name'] ?? ''));
-        $registrationNo = trim((string) ($input['registration_no'] ?? ''));
-        $category = trim((string) ($input['category'] ?? ''));
-        $email = trim((string) ($input['email'] ?? ''));
-        $phone = trim((string) ($input['phone'] ?? ''));
-        $address = trim((string) ($input['address'] ?? ''));
-        $username = trim((string) ($input['username'] ?? ''));
-        $password = (string) ($input['password'] ?? '');
+        $action = $input['action'] ?? null;
 
-        //updating vendor action with the address phone etc from the admin
+        // Updating vendor action with the address, phone, etc. from the admin
         if ($action === 'update_vendor') {
             $companyId = isset($input['company_id']) && is_numeric($input['company_id'])
                 ? (int) $input['company_id']
@@ -137,6 +127,15 @@ try {
         if ($action !== 'register_vendor') {
             apiRespond(422, ['success' => false, 'message' => 'Tindakan pendaftaran tidak sah']);
         }
+
+        $name = trim((string) ($input['name'] ?? ''));
+        $registrationNo = trim((string) ($input['registration_no'] ?? ''));
+        $category = trim((string) ($input['category'] ?? ''));
+        $email = trim((string) ($input['email'] ?? ''));
+        $phone = trim((string) ($input['phone'] ?? ''));
+        $address = trim((string) ($input['address'] ?? ''));
+        $username = trim((string) ($input['username'] ?? ''));
+        $password = (string) ($input['password'] ?? '');
 
         if ($name === '' || $registrationNo === '' || $category === '' || $username === '' || $password === '') {
             apiRespond(422, ['success' => false, 'message' => 'Nama syarikat, no. SSM, kategori, nama pengguna dan kata laluan diperlukan']);
