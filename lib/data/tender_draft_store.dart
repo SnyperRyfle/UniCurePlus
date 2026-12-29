@@ -8,14 +8,14 @@ class TenderDraftStore extends ChangeNotifier {
 
   static final TenderDraftStore instance = TenderDraftStore();
 
-  String invitationId = 'INV-CONTOH-003';
-  String invitationTitle = 'Perabot bilik mesyuarat';
-  String closingDate = '30 Okt 2026 · 12:00 tengah hari';
-  String location = 'Shah Alam, Selangor';
+  String invitationId = '';
+  String invitationTitle = '';
+  String closingDate = '';
+  String location = '';
 
   String specification = DummyData.specifications.first;
-  int quantity = 50;
-  double unitPrice = 23.00;
+  int quantity = 1;
+  double unitPrice = 0.00;
   final List<String> documents = <String>[];
 
   double get totalAmount => unitPrice * quantity;
@@ -23,8 +23,8 @@ class TenderDraftStore extends ChangeNotifier {
   void setInvitation(Invitation invitation) {
     if (invitationId != invitation.id) {
       specification = DummyData.specifications.first;
-      quantity = 50;
-      unitPrice = 23.00;
+      quantity = 1;
+      unitPrice = 0.00;
       documents.clear();
     }
     invitationId = invitation.id;
@@ -69,8 +69,8 @@ class TenderDraftStore extends ChangeNotifier {
 
   void reset() {
     specification = DummyData.specifications.first;
-    quantity = 50;
-    unitPrice = 23.00;
+    quantity = 1;
+    unitPrice = 0.00;
     documents.clear();
     notifyListeners();
   }

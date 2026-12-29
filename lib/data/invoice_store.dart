@@ -2,11 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_models.dart';
 import '../services/invoices_api.dart';
-import 'dummy_data.dart';
 
 class InvoiceStore extends ChangeNotifier {
   InvoiceStore({InvoicesApi? api})
-      : _invoices = List<Invoice>.of(DummyData.invoices),
+      : _invoices = <Invoice>[],
         _api = api ?? InvoicesApi();
 
   static InvoiceStore instance = InvoiceStore();
@@ -21,8 +20,8 @@ class InvoiceStore extends ChangeNotifier {
   bool invoiceNumberExists(String invoiceNo, {String? excludingId}) {
     final normalizedInvoiceNo = invoiceNo.trim().toLowerCase();
     return _invoices.any(
-      (invoice) =>
-          invoice.id != excludingId &&
+          (invoice) =>
+      invoice.id != excludingId &&
           invoice.invoiceNo.trim().toLowerCase() == normalizedInvoiceNo,
     );
   }
@@ -59,9 +58,9 @@ class InvoiceStore extends ChangeNotifier {
         ..addAll(localDrafts)
         ..addAll(
           remoteInvoices.where(
-            (remote) => !localDrafts.any(
-              (draft) =>
-                  draft.id == remote.id ||
+                (remote) => !localDrafts.any(
+                  (draft) =>
+              draft.id == remote.id ||
                   draft.invoiceNo.toLowerCase() ==
                       remote.invoiceNo.toLowerCase(),
             ),

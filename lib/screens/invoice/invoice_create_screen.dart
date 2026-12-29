@@ -37,8 +37,9 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
     super.initState();
 
     final draft = widget.draft;
+    final today = DateTime.now().toIso8601String().split('T').first;
     _noCtrl = TextEditingController(text: draft?.invoiceNo ?? '');
-    _dateCtrl = TextEditingController(text: draft?.date ?? '2026-10-14');
+    _dateCtrl = TextEditingController(text: draft?.date ?? today);
     _amountCtrl = TextEditingController(
       text: draft?.amount.toStringAsFixed(2) ?? '',
     );
@@ -231,7 +232,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                   child: DropdownButtonFormField<Order>(
                     initialValue: _selectedOrder,
                     decoration:
-                        const InputDecoration(hintText: 'Pilih pesanan'),
+                    const InputDecoration(hintText: 'Pilih pesanan'),
                     items: orders.map((order) {
                       return DropdownMenuItem<Order>(
                         value: order,
@@ -239,7 +240,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                       );
                     }).toList(),
                     validator: (order) =>
-                        order == null ? 'Pilih pesanan untuk invois ini' : null,
+                    order == null ? 'Pilih pesanan untuk invois ini' : null,
                     onChanged: (order) {
                       setState(() {
                         _selectedOrder = order;
@@ -293,7 +294,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                   child: TextFormField(
                     controller: _amountCtrl,
                     keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
+                    const TextInputType.numberWithOptions(decimal: true),
                     validator: _validateAmount,
                   ),
                 ),
@@ -315,7 +316,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                 const SizedBox(height: AppSpacing.sm),
                 SecondaryButton(
                   label:
-                      widget.draft == null ? 'Simpan draf' : 'Kemas kini draf',
+                  widget.draft == null ? 'Simpan draf' : 'Kemas kini draf',
                   onPressed: _saveDraft,
                 ),
               ],

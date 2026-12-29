@@ -57,18 +57,18 @@ class PesananAcceptedScreen extends StatelessWidget {
                 children: [
                   DetailRow(
                     label: 'Item',
-                    value: order?.title ?? 'Toner pencetak',
+                    value: order?.title ?? '-',
                   ),
                   const Divider(),
                   DetailRow(
                     label: 'Kuantiti',
-                    value: '${order?.quantity ?? 6} unit',
+                    value: order == null ? '-' : '${order!.quantity} unit',
                   ),
                   const Divider(),
                   DetailRow(
                       label: 'Jumlah pesanan',
                       value: order == null
-                          ? 'RM1,800.00'
+                          ? '-'
                           : 'RM${order!.amount.toStringAsFixed(2)}',
                       emphasize: true),
                 ],

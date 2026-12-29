@@ -72,6 +72,13 @@ void main() {
           client.close();
         });
 
+        // Seed quantity and price since TenderDraftStore no longer uses dummy defaults
+        TenderDraftStore.instance.updateSpec(
+          spec: DummyData.specifications[1],
+          qty: 50,
+        );
+        TenderDraftStore.instance.updatePrice(23.00);
+
         await tester.pumpWidget(MaterialApp.router(routerConfig: router));
         await tester.pumpAndSettle();
 
