@@ -117,7 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
                         key: ValueKey('unicure'),
                         icon: Icons.inventory_2_outlined,
                         title: 'UniCurePlus',
-                        subtitle: 'Portal Pembekal & Pentadbir UiTM',
+                        subtitle: 'Supplier & Admin Portal UiTM',
                       )
                           : const _BrandStage(
                         key: ValueKey('eprocurement'),

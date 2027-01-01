@@ -13,7 +13,7 @@ class DocumentUploadBox extends StatelessWidget {
     this.fileName,
     this.fileSizeLabel,
     this.recommendedText =
-    'PDF sahaja (Maks 5 MB) · Disyorkan: Sebut harga, Sijil SSM',
+    'PDF only (Max 5 MB) · Recommended: Quotation, SSM Certificate',
     required this.onPickFile,
     this.onClearFile,
   });
@@ -55,7 +55,7 @@ class DocumentUploadBox extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              hasFile ? 'DOKUMEN DIPILIH' : 'MUAT NAIK',
+              hasFile ? 'DOCUMENT SELECTED' : 'UPLOAD',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w700,
@@ -65,7 +65,7 @@ class DocumentUploadBox extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              hasFile ? fileName! : 'Lepaskan fail PDF di sini',
+              hasFile ? fileName! : 'Drop PDF file here',
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -96,7 +96,7 @@ class DocumentUploadBox extends StatelessWidget {
                     hasFile ? Icons.swap_horiz : Icons.file_open_outlined,
                     size: 18,
                   ),
-                  label: Text(hasFile ? 'Tukar fail' : 'Pilih fail'),
+                  label: Text(hasFile ? 'Change file' : 'Choose file'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: accent,
                     foregroundColor:
@@ -114,7 +114,7 @@ class DocumentUploadBox extends StatelessWidget {
                   OutlinedButton.icon(
                     onPressed: onClearFile,
                     icon: const Icon(Icons.close, size: 18),
-                    label: const Text('Padam'),
+                    label: const Text('Delete'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.danger,
                       side: const BorderSide(color: AppColors.danger),

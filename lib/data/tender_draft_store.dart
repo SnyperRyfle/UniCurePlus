@@ -38,7 +38,7 @@ class TenderDraftStore extends ChangeNotifier {
     if (id.trim().isEmpty) return;
     if (invitationId != id.trim()) {
       invitationId = id.trim();
-      invitationTitle = 'Pelawaan $invitationId';
+      invitationTitle = 'Invitation $invitationId';
       notifyListeners();
     }
   }

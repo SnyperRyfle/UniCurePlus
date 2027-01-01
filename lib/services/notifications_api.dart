@@ -38,11 +38,11 @@ class NotificationsApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const NotificationsApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const NotificationsApiException(
-        'Tidak dapat menyambung ke server notifikasi.',
+        'Unable to connect to the notification server.',
       );
     }
 
@@ -50,13 +50,13 @@ class NotificationsApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw NotificationsApiException(
-        message is String ? message : 'Gagal memuatkan notifikasi.',
+        message is String ? message : 'Failed to load notifications.',
       );
     }
 
     final rawList = decoded['data'];
     if (rawList is! List) {
-      throw const NotificationsApiException('Format data notifikasi tidak sah.');
+      throw const NotificationsApiException('Notification data format is invalid.');
     }
 
     final items = <AppNotification>[];
@@ -84,11 +84,11 @@ class NotificationsApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const NotificationsApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const NotificationsApiException(
-        'Tidak dapat mengemas kini status notifikasi.',
+        'Unable to update notification status.',
       );
     }
 
@@ -96,7 +96,7 @@ class NotificationsApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw NotificationsApiException(
-        message is String ? message : 'Gagal mengemas kini notifikasi.',
+        message is String ? message : 'Failed to update notifications.',
       );
     }
   }
@@ -107,11 +107,11 @@ class NotificationsApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const NotificationsApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const NotificationsApiException('Format jawapan server tidak sah.');
+      throw const NotificationsApiException('The server response format is invalid.');
     }
     return decoded;
   }

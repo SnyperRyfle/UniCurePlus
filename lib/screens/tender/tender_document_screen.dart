@@ -27,7 +27,7 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
     if (widget.onPickFile != null) {
       final fileName = await widget.onPickFile!();
       if (fileName == null || fileName.isEmpty) {
-        setState(() => _errorMessage = 'Tiada dokumen yang dipilih.');
+        setState(() => _errorMessage = 'No document selected.');
         return;
       }
       setState(() {
@@ -44,14 +44,14 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
     );
 
     if (result.isEmpty) {
-      setState(() => _errorMessage = 'Tiada dokumen yang dipilih.');
+      setState(() => _errorMessage = 'No document selected.');
       return;
     }
 
     final picked = result.single;
     final fileSize = await picked.length() ?? 0;
     if (fileSize > 10 * 1024 * 1024) {
-      setState(() => _errorMessage = 'Dokumen terlalu besar (maksimum 10MB).');
+      setState(() => _errorMessage = 'Document too large (maximum 10 MB).');
       return;
     }
 
@@ -69,23 +69,23 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
 
     return TenderStepScaffold(
       stepIndex: 2,
-      title: 'Dokumen tawaran',
+      title: 'Tender documents',
       onBack: () => context.go('/tawaran/baru/harga'),
       content: [
         const Text(
-          'Muat naik dokumen sokongan tawaran anda.',
+          'Upload supporting documents for your tender.',
           style: TextStyle(color: AppColors.grey700, fontSize: 13),
         ),
         const SizedBox(height: AppSpacing.lg),
         DocumentUploadBox(
           recommendedText:
-              'PDF, JPG, JPEG, DOC, DOCX (Maks 10 MB) · Disyorkan: Sijil pendaftaran syarikat, Surat pengalaman',
+              'PDF, JPG, JPEG, DOC, DOCX (Max 10 MB) · Recommended: Company registration certificate, Experience letter',
           onPickFile: _pickFile,
         ),
         if (_errorMessage != null) ...[
           const SizedBox(height: AppSpacing.sm),
           ErrorBanner(
-            title: 'Ralat: Dokumen Diperlukan.',
+            title: 'Error: Document required.',
             message: _errorMessage!,
           ),
         ],
@@ -100,20 +100,20 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
           ),
         )),
         const SizedBox(height: AppSpacing.lg),
-        const SectionLabel('Dokumen cadangan'),
+        const SectionLabel('Suggested documents'),
         const SizedBox(height: AppSpacing.sm),
         LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 600;
             final card1 = _SuggestedDocCard(
-              title: 'Sijil pendaftaran syarikat',
-              subtitle: 'Sila pastikan salinan terkini dimuat naik',
+              title: 'Company registration certificate',
+              subtitle: 'Ensure the latest copy is uploaded',
               uploadedFileName: _findUploadedDoc(docs, ['sijil', 'ssm', 'daftar']),
               onRemove: (file) => setState(() => _draft.removeDocument(file)),
             );
             final card2 = _SuggestedDocCard(
-              title: 'Surat pengalaman',
-              subtitle: 'Sila pastikan dokumen yang betul dimuat naik',
+              title: 'Experience letter',
+              subtitle: 'Ensure the correct document is uploaded',
               uploadedFileName: _findUploadedDoc(docs, ['surat', 'pengalaman']),
               showRecommendedBadge: true,
               onRemove: (file) => setState(() => _draft.removeDocument(file)),
@@ -141,12 +141,12 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
       ],
       actions: [
         PrimaryButton(
-          label: 'Seterusnya: Semak',
+          label: 'Next: Review',
           onPressed: () {
             if (docs.isEmpty) {
               setState(
                     () => _errorMessage =
-                'Sila muat naik sekurang-kurangnya satu dokumen sokongan.',
+                'Please upload at least one supporting document.',
               );
               return;
             }
@@ -155,9 +155,9 @@ class _TenderDocumentScreenState extends State<TenderDocumentScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
-          label: 'Simpan draf',
+          label: 'Save draft',
           onPressed: () => ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Draf disimpan'))),
+              .showSnackBar(const SnackBar(content: Text('Draft saved'))),
         ),
       ],
     );

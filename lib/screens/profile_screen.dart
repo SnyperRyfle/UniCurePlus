@@ -55,11 +55,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Gagal memuatkan profil syarikat.'),
+                    const Text('Failed to load company profile.'),
                     const SizedBox(height: AppSpacing.md),
                     ElevatedButton(
                       onPressed: _retry,
-                      child: const Text('Cuba lagi'),
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
@@ -71,7 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           return ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          const Text('Profil syarikat',
+          const Text('Company profile',
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           const SizedBox(height: AppSpacing.lg),
           Center(
@@ -101,7 +101,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700)),
                 const SizedBox(height: AppSpacing.xs),
-                const StatusPill(label: 'Pembekal berdaftar'),
+                const StatusPill(label: 'Registered supplier'),
               ],
             ),
           ),
@@ -111,15 +111,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 children: [
-                  DetailRow(label: 'No. pendaftaran', value: c.registrationNo),
+                  DetailRow(label: 'Registration No.', value: c.registrationNo),
                   const Divider(),
-                  DetailRow(label: 'Kategori', value: c.category),
+                  DetailRow(label: 'Category', value: c.category),
                   const Divider(),
-                  DetailRow(label: 'E-mel', value: c.email),
+                  DetailRow(label: 'Email', value: c.email),
                   const Divider(),
-                  DetailRow(label: 'Telefon', value: c.phone),
+                  DetailRow(label: 'Phone', value: c.phone),
                   const Divider(),
-                  DetailRow(label: 'Alamat', value: c.address),
+                  DetailRow(label: 'Address', value: c.address),
                     ],
                   ),
                 ),

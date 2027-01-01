@@ -56,7 +56,7 @@ class _PesananListScreenState extends State<PesananListScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               const Text(
-                'Pesanan tempatan',
+                'Local orders',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.lg),
@@ -65,7 +65,7 @@ class _PesananListScreenState extends State<PesananListScreen> {
                   padding: EdgeInsets.all(AppSpacing.xl),
                   child: Center(
                     child: Text(
-                      'Tiada pesanan',
+                      'No orders',
                       style: TextStyle(color: AppColors.grey500),
                     ),
                   ),
@@ -94,7 +94,7 @@ class _PesananListScreenState extends State<PesananListScreen> {
                                       ),
                                     ),
                                   ),
-                                  StatusPill(label: order.status),
+                                  StatusPill(label: order.statusLabel),
                                 ],
                               ),
                               const SizedBox(height: AppSpacing.xs),
@@ -155,13 +155,13 @@ class _LoadOrdersMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Pesanan tidak dapat dimuat daripada server.',
+              'Unable to load orders from the server.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppSpacing.md),
             TextButton(
               onPressed: onRetry,
-              child: const Text('Cuba lagi'),
+              child: const Text('Try again'),
             ),
           ],
         ),

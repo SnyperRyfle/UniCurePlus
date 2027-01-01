@@ -122,7 +122,7 @@ class _LoginScreenState extends State<LoginScreen>
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Tutup'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -187,7 +187,7 @@ class _LoginScreenState extends State<LoginScreen>
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 const Text(
-                                  'Log masuk',
+                                  'Log in',
                                   style: TextStyle(
                                     fontSize: 24,
                                     fontWeight: FontWeight.w800,
@@ -195,7 +195,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 const Text(
-                                  'Akaun pembekal & pentadbir UiTM eProcurement',
+                                  'Supplier & Admin UiTM eProcurement account',
                                   style: TextStyle(
                                     color: AppColors.grey500,
                                     fontSize: 13,
@@ -203,26 +203,26 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                                 const SizedBox(height: AppSpacing.xl),
                                 LabeledField(
-                                  label: 'Pengguna',
+                                  label: 'Username',
                                   child: TextFormField(
                                     controller: _userCtrl,
                                     textInputAction: TextInputAction.next,
                                     validator: (value) {
                                       if (value == null ||
                                           value.trim().isEmpty) {
-                                        return 'Sila masukkan nama pengguna.';
+                                        return 'Please enter your username.';
                                       }
                                       return null;
                                     },
                                     decoration: const InputDecoration(
-                                      hintText: 'Contoh: Mr. Krabs',
+                                      hintText: 'Example: Mr. Krabs',
                                       prefixIcon:
                                       Icon(Icons.person_outline, size: 20),
                                     ),
                                   ),
                                 ),
                                 LabeledField(
-                                  label: 'Masukkan kata laluan anda',
+                                  label: 'Enter your password',
                                   child: TextFormField(
                                     controller: _passCtrl,
                                     obscureText: _obscure,
@@ -231,12 +231,12 @@ class _LoginScreenState extends State<LoginScreen>
                                     _isSubmitting ? null : _login(),
                                     validator: (value) {
                                       if (value == null || value.isEmpty) {
-                                        return 'Sila masukkan kata laluan.';
+                                        return 'Please enter your password.';
                                       }
                                       return null;
                                     },
                                     decoration: InputDecoration(
-                                      hintText: 'Kata laluan',
+                                      hintText: 'Password',
                                       prefixIcon: const Icon(
                                         Icons.lock_outline,
                                         size: 20,
@@ -263,19 +263,19 @@ class _LoginScreenState extends State<LoginScreen>
                                 const SizedBox(height: AppSpacing.md),
                                 PrimaryButton(
                                   label: _isSubmitting
-                                      ? 'Sedang log masuk...'
-                                      : 'Log masuk',
+                                      ? 'Logging in...'
+                                      : 'Log in',
                                   onPressed: _isSubmitting ? null : _login,
                                 ),
                                 const SizedBox(height: AppSpacing.sm),
                                 TextButton(
                                   onPressed: () => _showInfoDialog(
                                     icon: Icons.lock_reset_outlined,
-                                    title: 'Lupa kata laluan',
+                                    title: 'Forgot password',
                                     message:
-                                    'Sila hubungi pentadbir sistem UiTM eProcurement untuk menetapkan semula kata laluan akaun anda.',
+                                    'Please contact the UiTM eProcurement system admin to reset your account password.',
                                   ),
-                                  child: const Text('Lupa kata laluan?'),
+                                  child: const Text('Forgot password?'),
                                 ),
                               ],
                             ),
@@ -286,12 +286,12 @@ class _LoginScreenState extends State<LoginScreen>
                       TextButton.icon(
                         onPressed: () => _showInfoDialog(
                           icon: Icons.business_outlined,
-                          title: 'Daftar pembekal baharu',
+                          title: 'Register new supplier',
                           message:
-                          'Pendaftaran syarikat pembekal baharu diuruskan oleh Pentadbir UiTM. Sila hubungi Pejabat Bendahari (Bahagian Perolehan) untuk pengaktifan akaun.',
+                          'New supplier company registration is managed by the UiTM Admin. Please contact Pejabat Bendahari (Bahagian Perolehan) to activate the account.',
                         ),
                         icon: const Icon(Icons.app_registration, size: 18),
-                        label: const Text('Daftar pembekal baharu'),
+                        label: const Text('Register new supplier'),
                       ),
                     ],
                   ),

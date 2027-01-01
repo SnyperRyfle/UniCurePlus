@@ -65,7 +65,7 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
           content: Text(
             error is OrdersApiException
                 ? error.message
-                : 'Pesanan tidak dapat diterima.',
+                : 'Unable to accept the order.',
           ),
         ),
       );
@@ -89,7 +89,7 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
 
           if (snapshot.hasError) {
             return _LoadOrderMessage(
-              message: 'Butiran pesanan tidak dapat dimuat daripada server.',
+              message: 'Order details could not be loaded from the server.',
               onRetry: _retry,
             );
           }
@@ -97,9 +97,9 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
           final order = snapshot.data;
           if (order == null) {
             return _LoadOrderMessage(
-              message: 'Pesanan tidak dijumpai.',
+              message: 'Order not found.',
               onRetry: () => context.go('/pesanan'),
-              retryLabel: 'Kembali ke pesanan',
+              retryLabel: 'Back to orders',
             );
           }
 
@@ -117,7 +117,7 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
                       ),
                     ),
                   ),
-                  StatusPill(label: order.status),
+                  StatusPill(label: order.statusLabel),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -134,20 +134,20 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     children: [
-                      DetailRow(label: 'Agensi', value: order.agency),
+                      DetailRow(label: 'Agency', value: order.agency),
                       const Divider(),
                       DetailRow(
-                        label: 'Kuantiti',
+                        label: 'Quantity',
                         value: '${order.quantity} unit',
                       ),
                       const Divider(),
                       DetailRow(
-                        label: 'Jumlah pesanan',
+                        label: 'Order amount',
                         value: 'RM${order.amount.toStringAsFixed(2)}',
                         emphasize: true,
                       ),
                       const Divider(),
-                      DetailRow(label: 'Status', value: order.status),
+                      DetailRow(label: 'Status', value: order.statusLabel),
                     ],
                   ),
                 ),
@@ -156,15 +156,15 @@ class _PesananDetailScreenState extends State<PesananDetailScreen> {
                 const SizedBox(height: AppSpacing.lg),
                 PrimaryButton(
                   label: _isAccepting
-                      ? 'Sedang menerima pesanan...'
-                      : 'Terima pesanan',
+                      ? 'Accepting order...'
+                      : 'Accept order',
                   onPressed: _isAccepting ? null : () => _acceptOrder(order),
                 ),
               ],
               const SizedBox(height: AppSpacing.xl),
               OutlinedButton(
                 onPressed: () => context.go('/pesanan'),
-                child: const Text('Kembali ke pesanan'),
+                child: const Text('Back to orders'),
               ),
             ],
           );
@@ -182,7 +182,7 @@ class _LoadOrderMessage extends StatelessWidget {
   const _LoadOrderMessage({
     required this.message,
     required this.onRetry,
-    this.retryLabel = 'Cuba lagi',
+    this.retryLabel = 'Try again',
   });
 
   @override

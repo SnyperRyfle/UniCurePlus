@@ -34,27 +34,27 @@ class AdminBottomNav extends StatelessWidget {
         BottomNavigationBarItem(
           icon: Icon(Icons.home_outlined),
           activeIcon: Icon(Icons.home),
-          label: 'Utama',
+          label: 'Home',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.description_outlined),
           activeIcon: Icon(Icons.description),
-          label: 'Tawaran',
+          label: 'Tenders',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.local_shipping_outlined),
           activeIcon: Icon(Icons.local_shipping),
-          label: 'Pesanan',
+          label: 'Orders',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.receipt_long_outlined),
           activeIcon: Icon(Icons.receipt_long),
-          label: 'Invois',
+          label: 'Invoices',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           activeIcon: Icon(Icons.person),
-          label: 'Profil',
+          label: 'Profile',
         ),
       ],
     );

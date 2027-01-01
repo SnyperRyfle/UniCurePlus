@@ -38,11 +38,11 @@ class TendersApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const TendersApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const TendersApiException(
-        'Tidak dapat menyambung ke server tawaran. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the tender server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -50,14 +50,14 @@ class TendersApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw TendersApiException(
-        message is String ? message : 'Senarai tawaran tidak dapat dimuat.',
+        message is String ? message : 'Unable to load the tender list.',
       );
     }
 
     final data = decoded['data'];
     if (data is! List) {
       throw const TendersApiException(
-        'Senarai tawaran daripada server tidak sah.',
+        'The tender list from the server is invalid.',
       );
     }
 
@@ -89,7 +89,7 @@ class TendersApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw TendersApiException(
-        message is String ? message : 'Keputusan tawaran tidak dapat disimpan.',
+        message is String ? message : 'Unable to save the tender decision.',
       );
     }
 
@@ -119,11 +119,11 @@ class TendersApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const TendersApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const TendersApiException(
-        'Tidak dapat menyambung ke server tawaran. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the tender server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -131,7 +131,7 @@ class TendersApi {
     if (response.statusCode != 201 || decoded['success'] != true) {
       final message = decoded['message'];
       throw TendersApiException(
-        message is String ? message : 'Tawaran tidak dapat dihantar.',
+        message is String ? message : 'Unable to submit the tender.',
       );
     }
 
@@ -144,11 +144,11 @@ class TendersApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const TendersApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const TendersApiException('Format jawapan server tidak sah.');
+      throw const TendersApiException('The server response format is invalid.');
     }
     return decoded;
   }
@@ -160,7 +160,7 @@ class TendersApi {
         data['amount'] is! num ||
         data['status'] is! String) {
       throw const TendersApiException(
-        'Maklumat tawaran daripada server tidak lengkap.',
+        'Tender information from the server is incomplete.',
       );
     }
     final rawDate = data['submitted_date'];

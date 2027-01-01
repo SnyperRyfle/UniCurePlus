@@ -12,7 +12,7 @@ class TenderStepScaffold extends StatelessWidget {
   final List<Widget> actions;
   final VoidCallback? onBack;
 
-  static const steps = ['Spesifikasi', 'Harga', 'Dokumen', 'Semak'];
+  static const steps = ['Specification', 'Price', 'Documents', 'Review'];
 
   const TenderStepScaffold({
     super.key,

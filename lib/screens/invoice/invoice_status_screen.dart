@@ -73,7 +73,7 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Invois tidak dijumpai.',
+                      'Invoice not found.',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                     if (InvoiceStore.instance.loadError != null) ...[
@@ -86,7 +86,7 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
                     ],
                     const SizedBox(height: AppSpacing.lg),
                     SecondaryButton(
-                      label: 'Kembali ke invois',
+                      label: 'Back to invoices',
                       onPressed: () => context.go('/invois'),
                     ),
                   ],
@@ -100,31 +100,31 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
           final isSubmitted = !isDraft;
           final timeline = [
             TimelineStep(
-              title: 'Invois disediakan',
+              title: 'Invoice prepared',
               subtitle: inv.date,
               done: true,
             ),
             TimelineStep(
-              title: 'Invois dihantar',
-              subtitle: isSubmitted ? inv.date : 'Belum dihantar',
+              title: 'Invoice submitted',
+              subtitle: isSubmitted ? inv.date : 'Not submitted',
               done: isSubmitted,
             ),
             TimelineStep(
-              title: 'Semakan kewangan',
+              title: 'Financial review',
               subtitle: isPaid
-                  ? 'Selesai'
+                  ? 'Completed'
                   : isDraft
-                  ? 'Menunggu penghantaran'
-                  : 'Dalam proses',
+                  ? 'Pending delivery'
+                  : 'In progress',
               done: isPaid,
             ),
             TimelineStep(
-              title: 'Pembayaran',
+              title: 'Payment',
               subtitle: isPaid
-                  ? 'Dibayar'
+                  ? 'Paid'
                   : isDraft
-                  ? 'Menunggu penghantaran'
-                  : 'Menunggu',
+                  ? 'Pending delivery'
+                  : 'Pending',
               done: isPaid,
             ),
           ];
@@ -135,11 +135,11 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text('Status invois',
+                    child: Text('Invoice status',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w800)),
                   ),
-                  StatusPill(label: inv.status),
+                  StatusPill(label: inv.statusLabel),
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -152,12 +152,12 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     children: [
-                      DetailRow(label: 'Rujukan pesanan', value: inv.orderRef),
+                      DetailRow(label: 'Order reference', value: inv.orderRef),
                       const Divider(),
-                      DetailRow(label: 'Tarikh invois', value: inv.date),
+                      DetailRow(label: 'Invoice date', value: inv.date),
                       const Divider(),
                       DetailRow(
-                        label: 'Jumlah invois',
+                        label: 'Invoice amount',
                         value: 'RM${inv.amount.toStringAsFixed(2)}',
                         emphasize: true,
                       ),
@@ -166,7 +166,7 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const SectionLabel('Status pembayaran'),
+              const SectionLabel('Payment status'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -175,7 +175,7 @@ class _InvoiceStatusScreenState extends State<InvoiceStatusScreen> {
               ),
               const SizedBox(height: AppSpacing.xl),
               SecondaryButton(
-                label: 'Kembali ke invois',
+                label: 'Back to invoices',
                 onPressed: () => context.go('/invois'),
               ),
             ],

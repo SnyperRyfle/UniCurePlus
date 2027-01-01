@@ -93,20 +93,20 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sahkan pembayaran'),
+        title: const Text('Confirm payment'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Sahkan bayaran penuh bagi invois pembekal ini?',
+              'Confirm full payment for this supplier invoice?',
             ),
             const SizedBox(height: AppSpacing.md),
-            DetailRow(label: 'No. Invois', value: invoice.invoiceNo),
-            DetailRow(label: 'Rujukan PO', value: invoice.orderRef),
-            DetailRow(label: 'Pembekal', value: invoice.companyName ?? '-'),
+            DetailRow(label: 'Invoice No.', value: invoice.invoiceNo),
+            DetailRow(label: 'PO Reference', value: invoice.orderRef),
+            DetailRow(label: 'Supplier', value: invoice.companyName ?? '-'),
             DetailRow(
-              label: 'Jumlah',
+              label: 'Amount',
               value: 'RM${invoice.amount.toStringAsFixed(2)}',
               emphasize: true,
             ),
@@ -115,11 +115,11 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sahkan'),
+            child: const Text('Confirm'),
           ),
         ],
       ),
@@ -141,7 +141,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
         _rebuildAuxiliaryStructures(_invoiceList);
         _actionStack.push(
           AdminActionRecord(
-            title: 'Invois dibayar',
+            title: 'Invoice paid',
             subtitle:
                 '${paidInvoice.invoiceNo} · RM${paidInvoice.amount.toStringAsFixed(2)}',
             timestamp: DateTime.now(),
@@ -152,7 +152,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${paidInvoice.invoiceNo} ditandakan sebagai Dibayar.'),
+          content: Text('${paidInvoice.invoiceNo} marked as Paid.'),
         ),
       );
     } catch (error) {
@@ -217,7 +217,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const Text(
-                  'Penyelesaian invois',
+                  'Invoice settlement',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -252,8 +252,8 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                     ),
                     subtitle: Text(
                       nextUnpaid == null
-                          ? '0 invois menunggu bayaran'
-                          : '${_unpaidQueue.length} invois menunggu bayaran · Seterusnya: ${nextUnpaid.invoiceNo}',
+                          ? '0 invoices pending payment'
+                          : '${_unpaidQueue.length} invoices pending payment · Next: ${nextUnpaid.invoiceNo}',
                     ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: _unpaidQueue.isEmpty || _working
@@ -266,7 +266,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                 // Search bar backed by BST & Linked List traversal
                 TextField(
                   decoration: const InputDecoration(
-                    hintText: 'Cari pembekal, no. invois atau no. PO...',
+                    hintText: 'Search supplier, invoice no. or PO no...',
                     prefixIcon: Icon(Icons.search),
                     isDense: true,
                   ),
@@ -286,7 +286,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: ChoiceChip(
-                          label: Text('$label ($count)'),
+                          label: Text('${displayStatus(label)} ($count)'),
                           selected: _selectedTabIndex == index,
                           onSelected: (_) {
                             setState(() => _selectedTabIndex = index);
@@ -301,7 +301,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                 if (filteredInvoices.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                    child: Center(child: Text('Tiada invois untuk dipaparkan')),
+                    child: Center(child: Text('No invoices to display')),
                   )
                 else
                   ...filteredInvoices.map(
@@ -316,11 +316,11 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                           subtitle: Text(
                             '${invoice.orderRef} · ${invoice.companyName ?? '-'}',
                           ),
-                          trailing: StatusPill(label: invoice.status),
+                          trailing: StatusPill(label: invoice.statusLabel),
                           childrenPadding: const EdgeInsets.all(AppSpacing.lg),
                           children: [
                             DetailRow(
-                              label: 'Syarikat',
+                              label: 'Company',
                               value: invoice.companyName ?? '-',
                             ),
                             if (invoice.registrationNo != null &&
@@ -330,16 +330,16 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                                 value: invoice.registrationNo!,
                               ),
                             DetailRow(
-                              label: 'Rujukan Pesanan',
+                              label: 'Order reference',
                               value: invoice.orderRef,
                             ),
                             DetailRow(
-                              label: 'Agensi',
+                              label: 'Agency',
                               value: invoice.agency ?? '-',
                             ),
-                            DetailRow(label: 'Tarikh', value: invoice.date),
+                            DetailRow(label: 'Date', value: invoice.date),
                             DetailRow(
-                              label: 'Jumlah',
+                              label: 'Amount',
                               value: 'RM${invoice.amount.toStringAsFixed(2)}',
                               emphasize: true,
                             ),
@@ -354,7 +354,7 @@ class _AdminInvoicesScreenState extends State<AdminInvoicesScreen> {
                                       ? null
                                       : () => _confirmAndMarkPaid(invoice),
                                   icon: const Icon(Icons.payments_outlined),
-                                  label: const Text('Tandakan dibayar'),
+                                  label: const Text('Mark as paid'),
                                 ),
                               ),
                             ],
@@ -383,8 +383,8 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Invois tidak dapat dimuat.'),
-            TextButton(onPressed: onRetry, child: const Text('Cuba lagi')),
+            const Text('Unable to load invoices.'),
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
           ],
         ),
       );

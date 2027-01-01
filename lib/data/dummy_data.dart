@@ -18,7 +18,7 @@ class DummyData {
       id: 'INV-CONTOH-001',
       title: 'Bekalan kertas A4',
       agency: 'UiTM Shah Alam',
-      closingDate: '18 Okt 2026 · 12:00 tengah hari',
+      closingDate: '18 Oct 2026 · 12:00 noon',
       location: 'Shah Alam, Selangor',
       status: InvitationStatus.baru,
     ),
@@ -26,7 +26,7 @@ class DummyData {
       id: 'INV-CONTOH-002',
       title: 'Toner pencetak',
       agency: 'UiTM Puncak Alam',
-      closingDate: '22 Okt 2026 · 17:00 petang',
+      closingDate: '22 Oct 2026 · 5:00 pm',
       location: 'Puncak Alam, Selangor',
       status: InvitationStatus.baru,
     ),
@@ -34,7 +34,7 @@ class DummyData {
       id: 'INV-CONTOH-003',
       title: 'Perabot bilik mesyuarat',
       agency: 'UiTM Shah Alam',
-      closingDate: '30 Okt 2026 · 12:00 tengah hari',
+      closingDate: '30 Oct 2026 · 12:00 noon',
       location: 'Shah Alam, Selangor',
       status: InvitationStatus.aktif,
     ),
@@ -42,7 +42,7 @@ class DummyData {
       id: 'INV-CONTOH-004',
       title: 'Perkhidmatan penyelenggaraan penyaman udara',
       agency: 'UiTM Dengkil',
-      closingDate: '05 Okt 2026 · ditutup',
+      closingDate: '05 Oct 2026 · closed',
       location: 'Dengkil, Selangor',
       status: InvitationStatus.tutup,
     ),
@@ -114,79 +114,79 @@ class DummyData {
 
   static const List<AppNotification> notifications = [
     AppNotification(
-      title: 'Pelawaan baharu diterima',
+      title: 'New invitation received',
       body: 'Bekalan kertas A4 · UiTM Shah Alam',
-      time: '2 jam lalu',
+      time: '2 hours ago',
       unread: true,
     ),
     AppNotification(
-      title: 'Tawaran anda telah dihantar',
+      title: 'Your tender has been submitted',
       body: 'Toner pencetak · TWR-CONTOH-010',
-      time: 'Semalam',
+      time: 'Yesterday',
       unread: true,
     ),
     AppNotification(
-      title: 'Pesanan tempatan baharu',
+      title: 'New local order',
       body: 'Toner pencetak · PO-CONTOH-018',
-      time: '2 hari lalu',
+      time: '2 days ago',
     ),
     AppNotification(
-      title: 'Invois telah dibayar',
+      title: 'Invoice paid',
       body: 'INV-CONTOH-015 · RM2,308.00',
-      time: '3 hari lalu',
+      time: '3 days ago',
     ),
   ];
 
   static const List<TimelineStep> orderTimeline = [
     TimelineStep(
-      title: 'Pesanan dikeluarkan',
+      title: 'Order issued',
       subtitle: '12 Okt 2026 · 09:15 pagi',
       done: true,
     ),
     TimelineStep(
-      title: 'Pesanan diterima pembekal',
+      title: 'Order accepted by supplier',
       subtitle: '12 Okt 2026 · 10:40 pagi',
       done: true,
     ),
     TimelineStep(
-      title: 'Penghantaran',
-      subtitle: 'Dalam proses',
+      title: 'Delivery',
+      subtitle: 'In progress',
       done: false,
     ),
     TimelineStep(
-      title: 'Penerimaan oleh UiTM',
-      subtitle: 'Menunggu pengesahan',
+      title: 'Receipt by UiTM',
+      subtitle: 'Pending confirmation',
       done: false,
     ),
   ];
 
   static const List<TimelineStep> invoiceTimeline = [
     TimelineStep(
-      title: 'Invois disediakan',
+      title: 'Invoice prepared',
       subtitle: '14 Okt 2026',
       done: true,
     ),
     TimelineStep(
-      title: 'Invois dihantar',
+      title: 'Invoice submitted',
       subtitle: '14 Okt 2026',
       done: true,
     ),
     TimelineStep(
-      title: 'Semakan kewangan',
-      subtitle: 'Dalam proses',
+      title: 'Financial review',
+      subtitle: 'In progress',
       done: false,
     ),
     TimelineStep(
-      title: 'Pembayaran',
-      subtitle: 'Menunggu',
+      title: 'Payment',
+      subtitle: 'Pending',
       done: false,
     ),
   ];
 
   static const List<String> specifications = [
-    'Pilih spesifikasi',
-    'Kertas A4 80gsm · putih',
-    'Kertas A4 70gsm · putih',
-    'Kertas A4 100gsm · premium',
+    'Select specification',
+    'A4 paper 80gsm · white',
+    'A4 paper 70gsm · white',
+    'A4 paper 100gsm · premium',
   ];
 }

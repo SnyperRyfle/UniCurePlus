@@ -22,7 +22,7 @@ class _TawaranSayaScreenState extends State<TawaranSayaScreen> {
   late Future<List<Tender>> _tendersFuture;
   int _tab = 0; // 0 Semua, 1 Aktif
 
-  static const _tabs = ['Semua', 'Aktif'];
+  static const _tabs = ['All', 'Active'];
 
 //fetch tenders from API
   @override
@@ -64,7 +64,7 @@ class _TawaranSayaScreenState extends State<TawaranSayaScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Tawaran saya',
+                const Text('My tenders',
                     style:
                         TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: AppSpacing.md),
@@ -110,13 +110,13 @@ Expanded(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
-                            'Tawaran tidak dapat dimuat daripada server.',
+                            'Unable to load tenders from the server.',
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           TextButton(
                             onPressed: _retry,
-                            child: const Text('Cuba lagi'),
+                            child: const Text('Try again'),
                           ),
                         ],
                       ),
@@ -131,7 +131,7 @@ Expanded(
                 if (filtered.isEmpty) {
                   return const Center(
                     child: Text(
-                      'Tiada tawaran',
+                      'No tenders',
                       style: TextStyle(color: AppColors.grey500),
                     ),
                   );
@@ -163,7 +163,7 @@ Expanded(
                                             fontSize: 15,
                                             fontWeight: FontWeight.w700)),
                                   ),
-                                  StatusPill(label: t.status),
+                                  StatusPill(label: t.statusLabel),
                                 ],
                               ),
                               const SizedBox(height: AppSpacing.xs),
@@ -174,7 +174,7 @@ Expanded(
                               const SizedBox(height: AppSpacing.sm),
                               Row(
                                 children: [
-                                  Text('Dihantar: ${t.submittedDate}',
+                                  Text('Submitted: ${t.submittedDate}',
                                       style: const TextStyle(
                                           color: AppColors.grey700,
                                           fontSize: 12)),

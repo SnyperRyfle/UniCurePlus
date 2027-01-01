@@ -56,7 +56,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (registered != null && mounted) {
       ActionHistoryStack.instance.push(
         AdminActionRecord(
-          title: 'Vendor baharu didaftarkan',
+          title: 'New supplier registered',
           subtitle: '${registered.name} (${registered.registrationNo})',
           timestamp: DateTime.now(),
         ),
@@ -64,7 +64,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Pembekal ${registered.name} berjaya didaftarkan.',
+            'Supplier ${registered.name} was registered successfully.',
           ),
         ),
       );
@@ -84,14 +84,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     if (updated != null && mounted) {
       ActionHistoryStack.instance.push(
         AdminActionRecord(
-          title: 'Vendor dikemas kini',
+          title: 'Supplier updated',
           subtitle: '${updated.name} (${updated.registrationNo})',
           timestamp: DateTime.now(),
         ),
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Maklumat ${updated.name} berjaya dikemas kini.'),
+          content: Text('Information for ${updated.name} was updated successfully.'),
         ),
       );
     }
@@ -113,15 +113,15 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Dashboard pentadbir tidak dapat dimuat.'),
-                  TextButton(onPressed: _retry, child: const Text('Cuba lagi')),
+                  const Text('Unable to load the admin dashboard.'),
+                  TextButton(onPressed: _retry, child: const Text('Try again')),
                 ],
               ),
             );
           }
           final summary = snapshot.data;
           if (summary == null) {
-            return const Center(child: Text('Dashboard tidak tersedia.'));
+            return const Center(child: Text('Dashboard unavailable.'));
           }
           return _DashboardContent(
             summary: summary,
@@ -151,7 +151,7 @@ class _DashboardContent extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       children: [
         const Text(
-          'Dashboard pentadbir',
+          'Admin dashboard',
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: AppSpacing.xs),
@@ -166,22 +166,22 @@ class _DashboardContent extends StatelessWidget {
           children: [
             _KpiCard(
               value: summary.activeInvitations,
-              label: 'Pelawaan aktif',
+              label: 'Active invitations',
               route: '/admin/pelawaan',
             ),
             _KpiCard(
               value: summary.submittedTenders,
-              label: 'Tawaran dihantar',
+              label: 'Submitted tenders',
               route: '/admin/tawaran',
             ),
             _KpiCard(
               value: summary.newOrders,
-              label: 'Pesanan baharu',
+              label: 'New orders',
               route: '/admin/pesanan',
             ),
             _KpiCard(
               value: summary.unpaidInvoices,
-              label: 'Invois belum dibayar',
+              label: 'Unpaid invoices',
               route: '/admin/invois',
             ),
           ],
@@ -205,11 +205,11 @@ class _DashboardContent extends StatelessWidget {
                   ),
                 ),
                 title: const Text(
-                  'Daftar vendor baru',
+                  'Register new supplier',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
-                  'Daftarkan profil syarikat & akaun log masuk pembekal baharu',
+                  'Register a new supplier company profile and account',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onRegisterVendor,
@@ -230,11 +230,11 @@ class _DashboardContent extends StatelessWidget {
                   ),
                 ),
                 title: const Text(
-                  'Uruskan vendor',
+                  'Manage suppliers',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: const Text(
-                  'Kemas kini maklumat syarikat & tetapkan semula kata laluan',
+                  'Update company information and reset password',
                 ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: onManageVendor,
@@ -262,11 +262,11 @@ class _DashboardContent extends StatelessWidget {
           },
         ),
         const SizedBox(height: AppSpacing.xl),
-        const SectionLabel('Tarikh tutup terdekat'),
+        const SectionLabel('Nearest closing date'),
         Card(
           child: summary.nearestInvitation == null
               ? ListTile(
-            title: const Text('Tiada pelawaan terbuka'),
+            title: const Text('No open invitations'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.go('/admin/pelawaan'),
           )
@@ -277,16 +277,16 @@ class _DashboardContent extends StatelessWidget {
             ),
             subtitle: Text(summary.nearestInvitation!.closingDate),
             trailing: StatusPill(
-              label: summary.nearestInvitation!.status,
+              label: displayStatus(summary.nearestInvitation!.status),
             ),
             onTap: () => context.go('/admin/pelawaan'),
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const SectionLabel('Aktiviti terkini'),
+        const SectionLabel('Recent activity'),
         Card(
           child: summary.recentActivities.isEmpty
-              ? const ListTile(title: Text('Tiada aktiviti terkini'))
+              ? const ListTile(title: Text('No recent activity'))
               : Column(
             children: [
               for (var index = 0;
@@ -299,14 +299,14 @@ class _DashboardContent extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xl),
-        const SectionLabel('Tindakan Pentadbir Terkini'),
+        const SectionLabel('Recent Admin Actions'),
         Card(
           child: AnimatedBuilder(
             animation: ActionHistoryStack.instance,
             builder: (context, _) {
               final actions = ActionHistoryStack.instance.items;
               if (actions.isEmpty) {
-                return const ListTile(title: Text('Belum ada tindakan'));
+                return const ListTile(title: Text('No actions yet'));
               }
               return Column(
                 children: [
@@ -423,7 +423,7 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Daftar Vendor Baru',
+                      'Register New Supplier',
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
@@ -438,40 +438,40 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 ],
               ),
               const SizedBox(height: 8),
-              const SectionLabel('Maklumat Syarikat'),
+              const SectionLabel('Company Information'),
               TextFormField(
                 controller: _nameController,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Syarikat',
-                  hintText: 'cth. Cahaya Dinamik Sdn. Bhd.',
+                  labelText: 'Company Name',
+                  hintText: 'e.g. Cahaya Dinamik Sdn. Bhd.',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Nama syarikat diperlukan'
+                    ? 'Company name is required'
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _ssmController,
                 decoration: const InputDecoration(
-                  labelText: 'No. Pendaftaran SSM',
-                  hintText: 'cth. 202401009988 (1543210-K)',
+                  labelText: 'SSM Registration No.',
+                  hintText: 'e.g. 202401009988 (1543210-K)',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'No. pendaftaran SSM diperlukan'
+                    ? 'SSM registration number is required'
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _categoryController,
                 decoration: const InputDecoration(
-                  labelText: 'Kategori Bekalan / Perkhidmatan',
-                  hintText: 'cth. ICT & Perkakasan Komputer',
+                  labelText: 'Supply / Service Category',
+                  hintText: 'e.g. ICT & Computer Hardware',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
-                    ? 'Kategori diperlukan'
+                    ? 'Category is required'
                     : null,
               ),
               const SizedBox(height: 12),
@@ -479,7 +479,7 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
-                  labelText: 'E-mel Syarikat (Pilihan)',
+                  labelText: 'Company Email (Optional)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -488,7 +488,7 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'No. Telefon (Pilihan)',
+                  labelText: 'Phone No. (Optional)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -497,24 +497,24 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 controller: _addressController,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'Alamat Syarikat (Pilihan)',
+                  labelText: 'Company Address (Optional)',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 16),
-              const SectionLabel('Akaun Log Masuk Pembekal'),
+              const SectionLabel('Supplier Log-in Account'),
               TextFormField(
                 controller: _usernameController,
                 decoration: const InputDecoration(
-                  labelText: 'Nama Pengguna Pembekal',
-                  hintText: 'cth. supplier3',
+                  labelText: 'Supplier Username',
+                  hintText: 'e.g. supplier3',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) {
                   final trimmed = v?.trim() ?? '';
-                  if (trimmed.isEmpty) return 'Nama pengguna diperlukan';
+                  if (trimmed.isEmpty) return 'Username is required';
                   if (trimmed.length < 4) {
-                    return 'Nama pengguna mestilah sekurang-kurangnya 4 aksara';
+                    return 'Username must contain at least 4 characters';
                   }
                   return null;
                 },
@@ -524,7 +524,7 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 controller: _passwordController,
                 obscureText: _obscurePassword,
                 decoration: InputDecoration(
-                  labelText: 'Kata Laluan Sementara',
+                  labelText: 'Temporary Password',
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -537,9 +537,9 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                   ),
                 ),
                 validator: (v) {
-                  if (v == null || v.isEmpty) return 'Kata laluan diperlukan';
+                  if (v == null || v.isEmpty) return 'Password is required';
                   if (v.length < 6) {
-                    return 'Kata laluan mestilah sekurang-kurangnya 6 aksara';
+                    return 'Password must contain at least 6 characters';
                   }
                   return null;
                 },
@@ -562,7 +562,7 @@ class _RegisterVendorSheetState extends State<_RegisterVendorSheet> {
                 )
                     : const Icon(Icons.check_circle_outline),
                 label: Text(
-                  _submitting ? 'Mendaftarkan...' : 'Daftarkan Pembekal',
+                  _submitting ? 'Registering...' : 'Register Supplier',
                 ),
               ),
             ],
@@ -654,7 +654,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
       if (!mounted) return;
       setState(() {
         _loadingVendors = false;
-        _loadError = 'Gagal memuatkan senarai pembekal: $error';
+        _loadError = 'Failed to load supplier list: $error';
       });
     }
   }
@@ -708,7 +708,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Uruskan Vendor',
+                      'Manage Suppliers',
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
@@ -738,7 +738,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _loadVendors,
-                      child: const Text('Cuba lagi'),
+                      child: const Text('Try again'),
                     ),
                   ],
                 )
@@ -746,16 +746,16 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Center(
-                      child: Text('Tiada pembekal berdaftar ditemui.'),
+                      child: Text('No registered suppliers found.'),
                     ),
                   )
                 else ...[
-                    const SectionLabel('Pilih Pembekal'),
+                    const SectionLabel('Select Supplier'),
                     DropdownButtonFormField<CompanyProfile>(
                       initialValue: _selectedVendor,
                       isExpanded: true,
                       decoration: const InputDecoration(
-                        labelText: 'Syarikat Pembekal',
+                        labelText: 'Supplier Company',
                         border: OutlineInputBorder(),
                       ),
                       items: _vendors
@@ -772,15 +772,15 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       onChanged: _submitting ? null : _selectVendor,
                     ),
                     const SizedBox(height: 16),
-                    const SectionLabel('Kemas Kini Maklumat'),
+                    const SectionLabel('Update Information'),
                     TextFormField(
                       controller: _categoryController,
                       decoration: const InputDecoration(
-                        labelText: 'Kategori Bekalan / Perkhidmatan',
+                        labelText: 'Supply / Service Category',
                         border: OutlineInputBorder(),
                       ),
                       validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Kategori diperlukan'
+                          ? 'Category is required'
                           : null,
                     ),
                     const SizedBox(height: 12),
@@ -788,7 +788,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
                       decoration: const InputDecoration(
-                        labelText: 'E-mel Syarikat',
+                        labelText: 'Company Email',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -797,7 +797,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
                       decoration: const InputDecoration(
-                        labelText: 'No. Telefon',
+                        labelText: 'Phone No.',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -806,18 +806,18 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       controller: _addressController,
                       maxLines: 2,
                       decoration: const InputDecoration(
-                        labelText: 'Alamat Syarikat',
+                        labelText: 'Company Address',
                         border: OutlineInputBorder(),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const SectionLabel('Tetap Semula Kata Laluan (Pilihan)'),
+                    const SectionLabel('Reset Password (Optional)'),
                     TextFormField(
                       controller: _newPasswordController,
                       obscureText: _obscurePassword,
                       decoration: InputDecoration(
-                        labelText: 'Kata Laluan Baharu',
-                        hintText: 'Biarkan kosong jika tidak mahu tukar',
+                        labelText: 'New Password',
+                        hintText: 'Leave blank if no change is needed',
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(
@@ -831,7 +831,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       ),
                       validator: (v) {
                         if (v != null && v.isNotEmpty && v.length < 6) {
-                          return 'Kata laluan mestilah sekurang-kurangnya 6 aksara';
+                          return 'Password must contain at least 6 characters';
                         }
                         return null;
                       },
@@ -854,7 +854,7 @@ class _ManageVendorSheetState extends State<_ManageVendorSheet> {
                       )
                           : const Icon(Icons.save_outlined),
                       label: Text(
-                        _submitting ? 'Menyimpan...' : 'Simpan Perubahan',
+                        _submitting ? 'Saving...' : 'Save Changes',
                       ),
                     ),
                   ],
@@ -924,7 +924,7 @@ class _ActivityTile extends StatelessWidget {
     return ListTile(
       title: Text(activity.title),
       subtitle: Text('${activity.reference} · ${activity.type}'),
-      trailing: StatusPill(label: activity.status),
+      trailing: StatusPill(label: displayStatus(activity.status)),
     );
   }
 }

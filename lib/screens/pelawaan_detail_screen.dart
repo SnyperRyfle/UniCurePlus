@@ -49,13 +49,13 @@ class PelawaanDetailScreen extends StatefulWidget {
     // Implementation for determining eligibility level based on raw input
     switch (raw.toLowerCase()) {
       case 'submitted':
-        return 'Tawaran dihantar!';
+        return 'Tender submitted!';
       case 'viewed':
-        return 'Telah dilihat';
+        return 'Viewed';
       case 'declined':
-        return 'Tawaran ditolak.';
+        return 'Tender declined.';
       default:
-        return 'Dijemput';
+        return 'Invited';
     }
   }
 
@@ -80,13 +80,13 @@ class PelawaanDetailScreen extends StatefulWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text(
-                      'Butiran pelawaan tidak dapat dimuat daripada server.',
+                      'Invitation details could not be loaded from the server.',
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     TextButton(
                       onPressed: _retry,
-                      child: const Text('Cuba lagi'),
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
@@ -102,11 +102,11 @@ class PelawaanDetailScreen extends StatefulWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Pelawaan tidak dijumpai.'),
+                    const Text('Invitation not found.'),
                     const SizedBox(height: AppSpacing.md),
                     TextButton(
                       onPressed: () => context.go('/pelawaan'),
-                      child: const Text('Kembali ke pelawaan'),
+                      child: const Text('Back to invitations'),
                     ),
                   ],
                 ),
@@ -137,15 +137,15 @@ class PelawaanDetailScreen extends StatefulWidget {
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   child: Column(
                     children: [
-                      DetailRow(label: 'Agensi', value: inv.agency),
+                      DetailRow(label: 'Agency', value: inv.agency),
                       const Divider(),
-                      DetailRow(label: 'Tarikh tutup', value: inv.closingDate),
+                      DetailRow(label: 'Closing date', value: inv.closingDate),
                       const Divider(),
-                      DetailRow(label: 'Lokasi', value: inv.location),
+                      DetailRow(label: 'Location', value: inv.location),
                       const Divider(),
                       // CHANGED: replaced hardcoded `'50 rim'` with supplier's live invitation status
                       DetailRow(
-                        label: 'Status penyertaan',
+                        label: 'Participation status',
                         value: _eligibilityLabel(inv.eligibilityStatus),
                       ),
                     ],
@@ -153,22 +153,22 @@ class PelawaanDetailScreen extends StatefulWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const SectionLabel('Butiran bekalan'),
+              const SectionLabel('Supply details'),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   // CHANGED: dynamic description using inv.title, inv.agency, and inv.location instead of hardcoded A4 paper text
                   child: Text(
-                    'Pembekalan ${inv.title} untuk ${inv.agency} (${inv.location}). '
-                    'Pembekal perlu menyediakan tawaran mengikut '
-                    'spesifikasi teknikal dan harga yang ditetapkan.',
+                    'Supply of ${inv.title} for ${inv.agency} (${inv.location}). '
+                    'The supplier must prepare a tender according to the '
+                    'technical specifications and stated price.',
                     style:
                         const TextStyle(color: AppColors.grey700, height: 1.5),
                   ),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const SectionLabel('Dokumen rujukan'),
+              const SectionLabel('Reference documents'),
               const Card(
                 child: Column(
                   children: [
@@ -180,7 +180,7 @@ class PelawaanDetailScreen extends StatefulWidget {
                     Divider(height: 1),
                     ListTile(
                       leading: Icon(Icons.picture_as_pdf_outlined),
-                      title: Text('Syarat tawaran.pdf'),
+                      title: Text('Tender terms.pdf'),
                       trailing: Icon(Icons.download_outlined, size: 20),
                     ),
                   ],
@@ -189,13 +189,13 @@ class PelawaanDetailScreen extends StatefulWidget {
               const SizedBox(height: AppSpacing.xl),
               if (inv.status != InvitationStatus.tutup)
                 PrimaryButton(
-                  label: 'Sediakan tawaran',
+                  label: 'Prepare tender',
                   onPressed: () =>
                       context.go('/tawaran/baru/spesifikasi?inv=${inv.id}'),
                 ),
               const SizedBox(height: AppSpacing.md),
               SecondaryButton(
-                label: 'Kembali ke pelawaan',
+                label: 'Back to invitations',
                 onPressed: () => context.go('/pelawaan'),
               ),
             ],

@@ -59,11 +59,11 @@ class AuthApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const AuthApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const AuthApiException(
-        'Tidak dapat menyambung ke server. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -71,7 +71,7 @@ class AuthApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw AuthApiException(
-        message is String ? message : 'Log masuk tidak berjaya.',
+        message is String ? message : 'Log in unsuccessful.',
         statusCode: response.statusCode,
       );
     }
@@ -79,7 +79,7 @@ class AuthApi {
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const AuthApiException(
-          'Maklumat log masuk daripada server tidak sah.');
+          'Log-in information from the server is invalid.');
     }
 
     final user = data['user'];
@@ -99,7 +99,7 @@ class AuthApi {
         (role == 'supplier' && (companyId is! num || companyName is! String)) ||
         (role == 'admin' && companyId != null)) {
       throw const AuthApiException(
-          'Maklumat akaun daripada server tidak lengkap.');
+          'Account information from the server is incomplete.');
     }
 
     return AuthCredentials(
@@ -110,7 +110,7 @@ class AuthApi {
       companyName: companyName is String
           ? companyName
           : role == 'admin'
-              ? 'Pentadbir UiTM'
+              ? 'UiTM Admin'
               : '',
       role: role,
     );
@@ -125,11 +125,11 @@ class AuthApi {
       ).timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const AuthApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const AuthApiException(
-        'Tidak dapat menyambung ke server untuk log keluar.',
+        'Unable to connect to the server to log out.',
       );
     }
 
@@ -137,7 +137,7 @@ class AuthApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw AuthApiException(
-        message is String ? message : 'Log keluar tidak berjaya.',
+        message is String ? message : 'Log out unsuccessful.',
         statusCode: response.statusCode,
       );
     }
@@ -149,10 +149,10 @@ class AuthApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const AuthApiException(
-          'Server memulangkan jawapan yang tidak sah.');
+          'The server returned an invalid response.');
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const AuthApiException('Format jawapan server tidak sah.');
+      throw const AuthApiException('The server response format is invalid.');
     }
     return decoded;
   }

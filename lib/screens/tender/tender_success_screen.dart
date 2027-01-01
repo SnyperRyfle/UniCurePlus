@@ -19,16 +19,16 @@ class TenderSuccessScreen extends StatelessWidget {
     return Scaffold(
       appBar: const BrandAppBar(),
       body: SuccessView(
-        title: 'Tawaran dihantar',
-        subtitle: '$refId\n$dateText · Tawaran memenuhi penilaian',
+        title: 'Tender submitted',
+        subtitle: '$refId\n$dateText · Tender submitted for evaluation',
         actions: [
           PrimaryButton(
-            label: 'Lihat maklumat',
+            label: 'View details',
             onPressed: () => context.go('/tawaran/rekod', extra: tender),
           ),
           const SizedBox(height: 12),
           SecondaryButton(
-            label: 'Kembali ke utama',
+            label: 'Back to home',
             onPressed: () => context.go('/home'),
           ),
         ],

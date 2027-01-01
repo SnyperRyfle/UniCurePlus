@@ -38,11 +38,11 @@ class DashboardApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const DashboardApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const DashboardApiException(
-        'Tidak dapat menyambung ke dashboard. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the dashboard. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -50,14 +50,14 @@ class DashboardApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw DashboardApiException(
-        message is String ? message : 'Dashboard tidak dapat dimuat.',
+        message is String ? message : 'Unable to load the dashboard.',
       );
     }
 
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const DashboardApiException(
-        'Data dashboard daripada server tidak sah.',
+        'Dashboard data from the server is invalid.',
       );
     }
 
@@ -65,7 +65,7 @@ class DashboardApi {
       return DashboardSummary.fromJson(data);
     } on FormatException {
       throw const DashboardApiException(
-        'Data dashboard daripada server tidak lengkap.',
+        'Dashboard data from the server is incomplete.',
       );
     }
   }
@@ -76,11 +76,11 @@ class DashboardApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const DashboardApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const DashboardApiException('Format jawapan server tidak sah.');
+      throw const DashboardApiException('The server response format is invalid.');
     }
     return decoded;
   }

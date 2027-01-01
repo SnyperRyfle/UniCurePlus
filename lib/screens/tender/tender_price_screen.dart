@@ -44,7 +44,7 @@ class _TenderPriceScreenState extends State<TenderPriceScreen> {
     final parsed = double.tryParse(_unitCtrl.text.trim());
     if (parsed == null || !parsed.isFinite || parsed <= 0) {
       setState(
-        () => _errorMessage = 'Masukkan harga seunit yang sah melebihi RM0.00.',
+        () => _errorMessage = 'Enter a valid unit price greater than RM0.00.',
       );
       return false;
     }
@@ -58,11 +58,11 @@ class _TenderPriceScreenState extends State<TenderPriceScreen> {
   Widget build(BuildContext context) {
     return TenderStepScaffold(
       stepIndex: 1,
-      title: 'Tawaran harga',
+      title: 'Tender price',
       onBack: () => context.go('/tawaran/baru/spesifikasi'),
       content: [
         LabeledField(
-          label: 'Harga seunit (RM)',
+          label: 'Unit price (RM)',
           child: TextField(
             controller: _unitCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -81,13 +81,13 @@ class _TenderPriceScreenState extends State<TenderPriceScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
-                const SectionLabel('Ringkasan harga'),
-                DetailRow(label: 'Kuantiti', value: '$_qty rim'),
+                const SectionLabel('Price summary'),
+                DetailRow(label: 'Quantity', value: '$_qty reams'),
                 const Divider(),
-                DetailRow(label: 'Harga seunit', value: _rm(_unit)),
+                DetailRow(label: 'Unit price', value: _rm(_unit)),
                 const Divider(),
                 DetailRow(
-                  label: 'Jumlah tawaran',
+                  label: 'Tender amount',
                   value: _rm(_total),
                   emphasize: true,
                 ),
@@ -98,7 +98,7 @@ class _TenderPriceScreenState extends State<TenderPriceScreen> {
       ],
       actions: [
         PrimaryButton(
-          label: 'Seterusnya: Dokumen',
+          label: 'Next: Documents',
           onPressed: () {
             if (_validateAndSave()) {
               context.go('/tawaran/baru/dokumen');
@@ -107,11 +107,11 @@ class _TenderPriceScreenState extends State<TenderPriceScreen> {
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
-          label: 'Simpan draf',
+          label: 'Save draft',
           onPressed: () {
             if (_validateAndSave()) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Draf disimpan')),
+                const SnackBar(content: Text('Draft saved')),
               );
             }
           }

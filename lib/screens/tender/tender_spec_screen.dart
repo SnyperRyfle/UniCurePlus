@@ -78,11 +78,11 @@ void initState() {
   bool _validateAndSave() {
     final qty = int.tryParse(_qtyCtrl.text.trim());
     if (_spec == DummyData.specifications.first) {
-      setState(() => _errorMessage = 'Sila pilih spesifikasi teknikal.');
+      setState(() => _errorMessage = 'Please select a technical specification.');
       return false;
     }
     if (qty == null || qty <= 0) {
-      setState(() => _errorMessage = 'Masukkan kuantiti yang sah (melebihi 0).');
+      setState(() => _errorMessage = 'Enter a valid quantity (greater than 0).');
       return false;
     }
 
@@ -95,12 +95,12 @@ void initState() {
   Widget build(BuildContext context) {
     return TenderStepScaffold(
       stepIndex: 0,
-      title: 'Spesifikasi teknikal',
+      title: 'Technical specification',
       // CHANGED: route back to the active invitation's detail page instead of hardcoded INV-CONTOH-001
       onBack: () => context.go('/pelawaan/${_draft.invitationId}'),
       content: [
         LabeledField(
-          label: 'Tarikh tutup tawaran',
+          label: 'Tender closing date',
           child: TextField(
             // CHANGED: bound to _dateCtrl instead of hardcoded controller
             controller: _dateCtrl,
@@ -111,7 +111,7 @@ void initState() {
           ),
         ),
         LabeledField(
-          label: 'Kuantiti (unit / rim)',
+          label: 'Quantity (unit / ream)',
           child: TextField(
             // CHANGED: bound to _qtyCtrl so edited quantity persists across steps
             controller: _qtyCtrl,
@@ -119,7 +119,7 @@ void initState() {
           ),
         ),
         LabeledField(
-          label: 'Spesifikasi',
+          label: 'Specification',
           child: DropdownButtonFormField<String>(
             initialValue: _spec,
             items: DummyData.specifications
@@ -129,7 +129,7 @@ void initState() {
           ),
         ),
         LabeledField(
-          label: 'Tempat serahan hasil',
+          label: 'Delivery location',
           child: TextField(
             // CHANGED: bound to _locationCtrl instead of hardcoded controller
             controller: _locationCtrl,
@@ -145,7 +145,7 @@ void initState() {
       ],
       actions: [
         PrimaryButton(
-          label: 'Seterusnya: Harga',
+          label: 'Next: Price',
           // CHANGED: validate & save to TenderDraftStore before navigating to Step 2
           onPressed: () {
             if (_validateAndSave()) {
@@ -155,12 +155,12 @@ void initState() {
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
-          label: 'Simpan draf',
+          label: 'Save draft',
           // CHANGED: validate & save draft before showing confirmation SnackBar
           onPressed: () {
             if (_validateAndSave()) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Draf disimpan')),
+                const SnackBar(content: Text('Draft saved')),
               );
             }
           },

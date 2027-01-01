@@ -94,7 +94,7 @@ base class ProcurementStageNode extends LinkedListEntry<ProcurementStageNode> {
 
 class ProcurementStageChain {
   ProcurementStageChain({int completedStages = 0}) {
-    const titles = ['Tawaran', 'Pesanan', 'Invois', 'Dibayar'];
+    const titles = ['Tender', 'Order', 'Invoice', 'Paid'];
     for (var index = 0; index < titles.length; index++) {
       _stages.add(
         ProcurementStageNode(titles[index], done: index < completedStages),

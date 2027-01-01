@@ -73,13 +73,13 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
   String? _validateInvoiceNumber(String? value) {
     final invoiceNo = value?.trim() ?? '';
     if (invoiceNo.isEmpty) {
-      return 'Masukkan nombor invois';
+      return 'Enter invoice number';
     }
     if (InvoiceStore.instance.invoiceNumberExists(
       invoiceNo,
       excludingId: _invoiceId,
     )) {
-      return 'Nombor invois ini sudah digunakan';
+      return 'This invoice number is already in use';
     }
     return null;
   }
@@ -87,11 +87,11 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
   String? _validateAmount(String? value) {
     final amount = double.tryParse(value?.trim() ?? '');
     if (amount == null || !amount.isFinite || amount <= 0) {
-      return 'Masukkan jumlah yang sah melebihi RM0.00';
+      return 'Enter a valid amount greater than RM0.00';
     }
     final order = _selectedOrder;
     if (order != null && amount > order.amount) {
-      return 'Jumlah invois tidak boleh melebihi jumlah pesanan';
+      return 'Invoice amount cannot exceed the order amount';
     }
     return null;
   }
@@ -129,7 +129,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
     InvoiceStore.instance.save(invoice);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Draf invois disimpan untuk sesi ini')),
+      const SnackBar(content: Text('Invoice draft saved for this session')),
     );
   }
 
@@ -188,7 +188,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('Tidak dapat memuat pesanan daripada server.'),
+                    const Text('Unable to load orders from the server.'),
                     const SizedBox(height: AppSpacing.md),
                     TextButton(
                       onPressed: () {
@@ -196,7 +196,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                           _ordersFuture = _loadOrders();
                         });
                       },
-                      child: const Text('Cuba lagi'),
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
@@ -206,7 +206,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
 
           final orders = snapshot.data ?? const <Order>[];
           if (orders.isEmpty) {
-            return const Center(child: Text('Tiada pesanan tersedia.'));
+            return const Center(child: Text('No orders available.'));
           }
           final selectedOrder = _selectedOrder;
 
@@ -217,22 +217,22 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
               children: [
                 Text(
                     widget.draft == null
-                        ? 'Sediakan invois'
-                        : 'Edit draf invois',
+                        ? 'Prepare invoice'
+                        : 'Edit invoice draft',
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
                     )),
                 const SizedBox(height: AppSpacing.xs),
-                const Text('Pilih pesanan untuk disediakan invois',
+                const Text('Select an order to prepare an invoice',
                     style: TextStyle(color: AppColors.grey500, fontSize: 13)),
                 const SizedBox(height: AppSpacing.lg),
                 LabeledField(
-                  label: 'Pesanan',
+                  label: 'Order',
                   child: DropdownButtonFormField<Order>(
                     initialValue: _selectedOrder,
                     decoration:
-                    const InputDecoration(hintText: 'Pilih pesanan'),
+                    const InputDecoration(hintText: 'Select order'),
                     items: orders.map((order) {
                       return DropdownMenuItem<Order>(
                         value: order,
@@ -240,7 +240,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                       );
                     }).toList(),
                     validator: (order) =>
-                    order == null ? 'Pilih pesanan untuk invois ini' : null,
+                    order == null ? 'Select an order for this invoice' : null,
                     onChanged: (order) {
                       setState(() {
                         _selectedOrder = order;
@@ -258,12 +258,12 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                       child: Column(
                         children: [
                           DetailRow(
-                              label: 'Pesanan', value: selectedOrder.poNumber),
+                              label: 'Order', value: selectedOrder.poNumber),
                           const Divider(),
                           DetailRow(label: 'Item', value: selectedOrder.title),
                           const Divider(),
                           DetailRow(
-                            label: 'Kuantiti',
+                            label: 'Quantity',
                             value: '${selectedOrder.quantity} unit',
                           ),
                         ],
@@ -272,14 +272,14 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                   ),
                 const SizedBox(height: AppSpacing.lg),
                 LabeledField(
-                  label: 'No. invois',
+                  label: 'Invoice no.',
                   child: TextFormField(
                     controller: _noCtrl,
                     validator: _validateInvoiceNumber,
                   ),
                 ),
                 LabeledField(
-                  label: 'Tarikh invois',
+                  label: 'Invoice date',
                   child: TextField(
                     controller: _dateCtrl,
                     readOnly: true,
@@ -290,7 +290,7 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                   ),
                 ),
                 LabeledField(
-                  label: 'Jumlah invois (RM)',
+                  label: 'Invoice amount (RM)',
                   child: TextFormField(
                     controller: _amountCtrl,
                     keyboardType:
@@ -304,19 +304,19 @@ class _InvoiceCreateScreenState extends State<InvoiceCreateScreen> {
                   value: _confirm,
                   onChanged: (v) => setState(() => _confirm = v ?? false),
                   title: const Text(
-                    'Saya mengesahkan maklumat invois ini betul dan tepat.',
+                    'I confirm that the invoice information is correct and accurate.',
                     style: TextStyle(fontSize: 12, color: AppColors.grey700),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 PrimaryButton(
-                  label: 'Hantar invois',
+                  label: 'Submit invoice',
                   onPressed: _confirm && !_isSubmitting ? _submitInvoice : null,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 SecondaryButton(
                   label:
-                  widget.draft == null ? 'Simpan draf' : 'Kemas kini draf',
+                  widget.draft == null ? 'Save draft' : 'Update draft',
                   onPressed: _saveDraft,
                 ),
               ],

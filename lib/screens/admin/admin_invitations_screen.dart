@@ -27,12 +27,12 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
   // Fixed-size array of 4 status filter labels.
   static final List<String> _statusFilters = List<String>.filled(
     4,
-    'Semua',
+    'All',
     growable: false,
   )
-    ..[1] = 'Baru'
-    ..[2] = 'Aktif'
-    ..[3] = 'Tutup';
+    ..[1] = 'New'
+    ..[2] = 'Active'
+    ..[3] = 'Closed';
 
   late final InvitationsApi _invitationsApi;
   late final CompanyProfileApi _companyProfileApi;
@@ -129,18 +129,18 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Tutup Pelawaan?'),
+        title: const Text('Close Invitation?'),
         content: Text(
-          'Pelawaan "${invitation.title}" (${invitation.id}) akan ditutup dan pembekal tidak lagi boleh menghantar tawaran baharu.',
+          'Invitation "${invitation.title}" (${invitation.id}) will be closed and suppliers will no longer be able to submit new tenders.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Tutup Pelawaan'),
+            child: const Text('Close Invitation'),
           ),
         ],
       ),
@@ -153,7 +153,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
       final updated = await _invitationsApi.closeInvitation(invitation.id);
       ActionHistoryStack.instance.push(
         AdminActionRecord(
-          title: 'Pelawaan ditutup',
+          title: 'Invitation closed',
           subtitle: '${updated.id} · ${updated.title}',
           timestamp: DateTime.now(),
         ),
@@ -164,7 +164,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
         _rebuildIndexes();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Pelawaan ${updated.id} telah ditutup.')),
+        SnackBar(content: Text('Invitation ${updated.id} has been closed.')),
       );
       await _loadInvitations(showSpinner: false);
     } on InvitationsApiException catch (error) {
@@ -193,8 +193,8 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
     if (created != null && mounted) {
       ActionHistoryStack.instance.push(
         AdminActionRecord(
-          title: 'Pelawaan diterbitkan',
-          subtitle: '${created.id} · ${created.invitedCount} pembekal dijemput',
+          title: 'Invitation published',
+          subtitle: '${created.id} · ${created.invitedCount} suppliers invited',
           timestamp: DateTime.now(),
         ),
       );
@@ -205,7 +205,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Pelawaan ${created.id} berjaya diterbitkan kepada ${created.invitedCount} pembekal.',
+            'Invitation ${created.id} was published successfully to ${created.invitedCount} suppliers.',
           ),
         ),
       );
@@ -277,7 +277,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                 ActionHistoryStack.instance.pop();
               });
             },
-            child: const Text('Padam'),
+            child: const Text('Delete'),
           ),
         ],
       ),
@@ -306,7 +306,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Giliran Tutup Seterusnya (FIFO)',
+                  'Next Invitation to Close (FIFO)',
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -324,7 +324,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
             onPressed: isClosing
                 ? null
                 : () => _handleCloseInvitation(nextClosing),
-            child: const Text('Tutup Segera'),
+            child: const Text('Close Immediately'),
           ),
         ],
       ),
@@ -349,14 +349,14 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: 'Kembali ke Dashboard',
+          tooltip: 'Back to Dashboard',
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/admin/home'),
         ),
-        title: const Text('Urus Pelawaan'),
+        title: const Text('Manage Invitations'),
         actions: [
           IconButton(
-            tooltip: 'Muat semula',
+            tooltip: 'Refresh',
             onPressed: _loadInvitations,
             icon: const Icon(Icons.refresh),
           ),
@@ -366,7 +366,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openCreateModal,
         icon: const Icon(Icons.add),
-        label: const Text('Pelawaan Baharu'),
+        label: const Text('New Invitation'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -384,7 +384,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'Gagal memuatkan senarai pelawaan.',
+                          'Failed to load invitations.',
                           style: Theme.of(context).textTheme.titleMedium,
                           textAlign: TextAlign.center,
                         ),
@@ -398,7 +398,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                         FilledButton.icon(
                           onPressed: _loadInvitations,
                           icon: const Icon(Icons.refresh),
-                          label: const Text('Cuba Lagi'),
+                          label: const Text('Try Again'),
                         ),
                       ],
                     ),
@@ -414,11 +414,11 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                       TextField(
                         controller: _searchController,
                         decoration: InputDecoration(
-                          hintText: 'Cari tajuk pelawaan, agensi atau ID...',
+                          hintText: 'Search invitation title, agency or ID...',
                           prefixIcon: const Icon(Icons.search),
                           suffixIcon: _searchQuery.isNotEmpty
                               ? IconButton(
-                                  tooltip: 'Kosongkan carian',
+                                  tooltip: 'Clear search',
                                   onPressed: () {
                                     _searchController.clear();
                                     setState(() => _searchQuery = '');
@@ -475,14 +475,14 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 _invitationsList.isEmpty
-                                    ? 'Tiada pelawaan diterbitkan lagi.'
-                                    : 'Tiada pelawaan sepadan dengan penapis.',
+                                    ? 'No invitations published yet.'
+                                    : 'No invitations match the filter.',
                                 style: Theme.of(context).textTheme.titleMedium,
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 6),
                               const Text(
-                                'Tekan "Pelawaan Baharu" untuk menjemput pembekal berdaftar.',
+                                'Click "New Invitation" to invite registered suppliers.',
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -591,7 +591,7 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                                         const SizedBox(width: 6),
                                         Expanded(
                                           child: Text(
-                                            '${inv.location} · Tutup: ${inv.closingDate}',
+                                            '${inv.location} · Closed: ${inv.closingDate}',
                                             style: Theme.of(context)
                                                 .textTheme
                                                 .bodySmall,
@@ -605,13 +605,13 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         Text(
-                                          'Tawaran diterima',
+                                          'Tenders received',
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelMedium,
                                         ),
                                         Text(
-                                          '${inv.submittedCount} / ${inv.invitedCount} pembekal',
+                                          '${inv.submittedCount} / ${inv.invitedCount} suppliers',
                                           style: Theme.of(context)
                                               .textTheme
                                               .labelMedium
@@ -653,8 +653,8 @@ class _AdminInvitationsScreenState extends State<AdminInvitationsScreen> {
                                                 ),
                                           label: Text(
                                             isClosing
-                                                ? 'Menutup...'
-                                                : 'Tutup Pelawaan',
+                                                ? 'Closing...'
+                                                : 'Close Invitation',
                                           ),
                                         ),
                                       ),
@@ -783,7 +783,7 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
     if (_selectedCompanyIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Sila pilih sekurang-kurangnya satu pembekal.'),
+          content: Text('Please select at least one supplier.'),
         ),
       );
       return;
@@ -833,7 +833,7 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Terbitkan Pelawaan Baharu',
+                      'Publish New Invitation',
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
@@ -851,34 +851,34 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
               TextFormField(
                 controller: _titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Tajuk Pelawaan',
-                  hintText: 'cth. Pembekalan Komputer Riba Makmal',
+                  labelText: 'Invitation Title',
+                  hintText: 'e.g. Laboratory Laptop Supply',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Tajuk pelawaan diperlukan'
+                    ? 'Invitation title is required'
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _agencyController,
                 decoration: const InputDecoration(
-                  labelText: 'Agensi / PTJ',
+                  labelText: 'Agency / PTJ',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Agensi diperlukan'
+                    ? 'Agency is required'
                     : null,
               ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _locationController,
                 decoration: const InputDecoration(
-                  labelText: 'Lokasi Penghantaran',
+                  labelText: 'Delivery Location',
                   border: OutlineInputBorder(),
                 ),
                 validator: (value) => (value == null || value.trim().isEmpty)
-                    ? 'Lokasi diperlukan'
+                    ? 'Location is required'
                     : null,
               ),
               const SizedBox(height: 12),
@@ -887,7 +887,7 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
                 borderRadius: BorderRadius.circular(8),
                 child: InputDecorator(
                   decoration: const InputDecoration(
-                    labelText: 'Tarikh & Masa Tutup',
+                    labelText: 'Closing Date & Time',
                     border: OutlineInputBorder(),
                     suffixIcon: Icon(Icons.calendar_today_outlined),
                   ),
@@ -899,14 +899,14 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Jemput Pembekal (A–Z)',
+                    'Invite Suppliers (A–Z)',
                     style: Theme.of(context)
                         .textTheme
                         .titleSmall
                         ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                   Text(
-                    '${_selectedCompanyIds.length} dipilih',
+                    '${_selectedCompanyIds.length} selected',
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
                           color: scheme.primary,
                           fontWeight: FontWeight.w700,
@@ -918,7 +918,7 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
               TextField(
                 controller: _searchController,
                 decoration: const InputDecoration(
-                  hintText: 'Cari nama syarikat pembekal...',
+                  hintText: 'Search supplier company name...',
                   prefixIcon: Icon(Icons.search),
                   border: OutlineInputBorder(),
                   isDense: true,
@@ -933,13 +933,13 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
                 )
               else if (_vendorLoadError != null)
                 Text(
-                  'Gagal memuatkan pembekal: $_vendorLoadError',
+                  'Failed to load suppliers: $_vendorLoadError',
                   style: TextStyle(color: scheme.error),
                 )
               else if (visibleVendors.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 12),
-                  child: Text('Tiada pembekal sepadan ditemui.'),
+                  child: Text('No matching suppliers found.'),
                 )
               else
                 Wrap(
@@ -976,7 +976,7 @@ class _CreateInvitationSheetState extends State<_CreateInvitationSheet> {
                       )
                     : const Icon(Icons.send),
                 label: Text(
-                  _submitting ? 'Menerbitkan...' : 'Terbitkan Pelawaan',
+                  _submitting ? 'Publishing...' : 'Publish Invitation',
                 ),
               ),
             ],

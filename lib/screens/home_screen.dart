@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
             final error = snapshot.error;
             final message = error is DashboardApiException
                 ? error.message
-                : 'Dashboard tidak dapat dimuat daripada server.';
+                : 'Unable to load the dashboard from the server.';
             content = Center(
               key: const ValueKey('error'),
               child: Padding(
@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: AppSpacing.md),
                     TextButton(
                       onPressed: _retry,
-                      child: const Text('Cuba lagi'),
+                      child: const Text('Try again'),
                     ),
                   ],
                 ),
@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
           } else if (snapshot.data == null) {
             content = const Center(
               key: ValueKey('empty'),
-              child: Text('Dashboard tidak tersedia.'),
+              child: Text('Dashboard unavailable.'),
             );
           } else {
             content = KeyedSubtree(
@@ -111,7 +111,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Selamat datang',
+                'Welcome',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.xs),
@@ -143,7 +143,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _StatCard(
                     icon: Icons.campaign_outlined,
                     value: '${summary.activeInvitations}',
-                    label: 'Pelawaan terbuka',
+                    label: 'Open invitations',
                     onTap: () => context.go('/pelawaan'),
                   ),
                 ),
@@ -155,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _StatCard(
                     icon: Icons.description_outlined,
                     value: '${summary.submittedTenders}',
-                    label: 'Tawaran aktif',
+                    label: 'Active tenders',
                     onTap: () => context.go('/tawaran-saya'),
                   ),
                 ),
@@ -167,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _StatCard(
                     icon: Icons.shopping_bag_outlined,
                     value: '${summary.newOrders}',
-                    label: 'Pesanan baharu',
+                    label: 'New orders',
                     onTap: () => context.go('/pesanan'),
                   ),
                 ),
@@ -179,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _StatCard(
                     icon: Icons.receipt_long_outlined,
                     value: '${summary.unpaidInvoices}',
-                    label: 'Invois belum dibayar',
+                    label: 'Unpaid invoices',
                     onTap: () => context.go('/invois'),
                   ),
                 ),
@@ -199,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionLabel('Tarikh tutup terdekat'),
+              const SectionLabel('Nearest closing date'),
               if (summary.nearestInvitation != null)
                 Card(
                   child: ListTile(
@@ -209,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     subtitle: Text(summary.nearestInvitation!.closingDate),
                     trailing:
-                    StatusPill(label: summary.nearestInvitation!.status),
+                    StatusPill(label: displayStatus(summary.nearestInvitation!.status)),
                     onTap: () => context
                         .go('/pelawaan/${summary.nearestInvitation!.id}'),
                   ),
@@ -220,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     padding: EdgeInsets.all(AppSpacing.lg),
                     child: Center(
                       child: Text(
-                        'Tiada pelawaan terbuka',
+                        'No open invitations',
                         style: TextStyle(color: AppColors.grey500),
                       ),
                     ),
@@ -237,10 +237,10 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Row(
                 children: [
-                  const Expanded(child: SectionLabel('Aktiviti terkini')),
+                  const Expanded(child: SectionLabel('Recent activity')),
                   TextButton(
                     onPressed: () => context.go('/pesanan'),
-                    child: const Text('Lihat semua'),
+                    child: const Text('View all'),
                   ),
                 ],
               ),
@@ -250,7 +250,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.all(AppSpacing.lg),
                   child: Center(
                     child: Text(
-                      'Tiada aktiviti terkini',
+                      'No recent activity',
                       style: TextStyle(color: AppColors.grey500),
                     ),
                   ),
@@ -315,7 +315,7 @@ class _RecentActivityTile extends StatelessWidget {
         style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: Text('${activity.reference} · $_displayDate'),
-      trailing: StatusPill(label: activity.status),
+      trailing: StatusPill(label: displayStatus(activity.status)),
       onTap: () => _open(context),
     );
   }

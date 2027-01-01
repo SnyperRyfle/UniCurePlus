@@ -26,7 +26,7 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           const Text(
-            'Profil pentadbir',
+            'Admin profile',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -36,16 +36,16 @@ class _AdminProfileScreenState extends State<AdminProfileScreen> {
               child: Column(
                 children: [
                   DetailRow(
-                    label: 'Nama akaun',
-                    value: session.credentials?.companyName ?? 'Pentadbir UiTM',
+                    label: 'Account name',
+                    value: session.credentials?.companyName ?? 'UiTM Admin',
                   ),
                   const Divider(),
                   DetailRow(
-                    label: 'Nama pengguna',
+                    label: 'Username',
                     value: session.credentials?.username ?? '-',
                   ),
                   const Divider(),
-                  const DetailRow(label: 'Peranan', value: 'Pentadbir'),
+                  const DetailRow(label: 'Role', value: 'Admin'),
                 ],
               ),
             ),

@@ -76,7 +76,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Semakan tawaran'),
+        title: const Text('Tender review'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -91,7 +91,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
               ),
               const SizedBox(height: AppSpacing.md),
               DetailRow(
-                label: 'Pembekal',
+                label: 'Supplier',
                 value: tender.companyName ?? '-',
               ),
               DetailRow(
@@ -99,19 +99,19 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
                 value: tender.registrationNo ?? '-',
               ),
               DetailRow(
-                label: 'Kategori',
+                label: 'Category',
                 value: tender.category ?? '-',
               ),
               DetailRow(
-                label: 'ID Pelawaan',
+                label: 'Invitation ID',
                 value: tender.invitationId ?? '-',
               ),
               DetailRow(
-                label: 'Tarikh Hantar',
+                label: 'Submitted Date',
                 value: tender.submittedDate,
               ),
               DetailRow(
-                label: 'Jumlah Tawaran',
+                label: 'Tender Amount',
                 value: 'RM${tender.amount.toStringAsFixed(2)}',
                 emphasize: true,
               ),
@@ -121,7 +121,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
+            child: const Text('Close'),
           ),
           TextButton(
             onPressed: _working
@@ -130,7 +130,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
                     Navigator.pop(context);
                     _evaluate(tender, 'Tidak berjaya');
                   },
-            child: const Text('Tolak'),
+            child: const Text('Reject'),
           ),
           FilledButton(
             onPressed: _working
@@ -139,7 +139,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
                     Navigator.pop(context);
                     _evaluate(tender, 'Berjaya');
                   },
-            child: const Text('Terima'),
+            child: const Text('Accept'),
           ),
         ],
       ),
@@ -180,7 +180,7 @@ class _AdminTendersScreenState extends State<AdminTendersScreen> {
       );
       ActionHistoryStack.instance.push(
         AdminActionRecord(
-          title: 'Pesanan dikeluarkan',
+          title: 'Order issued',
           subtitle: '${order.title} · ${order.poNumber}',
           timestamp: DateTime.now(),
         ),
@@ -226,7 +226,7 @@ return RefreshIndicator(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const Text(
-                  'Penilaian tawaran',
+                  'Tender evaluation',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: AppSpacing.lg),
@@ -234,10 +234,10 @@ return RefreshIndicator(
                   child: ListTile(
                     leading: const Icon(Icons.queue),
                     title: const Text(
-                      'Semak Giliran (FIFO)',
+                      'Review Queue (FIFO)',
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
-                    subtitle: Text('${queue.length} tawaran menunggu penilaian'),
+                    subtitle: Text('${queue.length} tenders pending evaluation'),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: queue.isEmpty || _working
                         ? null
@@ -254,7 +254,7 @@ return RefreshIndicator(
                       return Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: ChoiceChip(
-                          label: Text(filter),
+                          label: Text(displayStatus(filter)),
                           selected: selected,
                           onSelected: (_) {
                             setState(() => _selectedFilter = filter);
@@ -267,7 +267,7 @@ return RefreshIndicator(
                 const SizedBox(height: AppSpacing.lg),
                 // CHANGED: Use visibleTenders so the active status chip filters the list
                 if (visibleTenders.isEmpty)
-                  const Center(child: Text('Tiada tawaran untuk dipaparkan'))
+                  const Center(child: Text('No tenders to display'))
                 else
                   ...visibleTenders.map(
                     (tender) => Padding(
@@ -328,7 +328,7 @@ class _TenderCard extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
-                StatusPill(label: tender.status),
+                StatusPill(label: tender.statusLabel),
               ],
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -347,7 +347,7 @@ class _TenderCard extends StatelessWidget {
             Text('RM${tender.amount.toStringAsFixed(2)}'),
             ExpansionTile(
               tilePadding: EdgeInsets.zero,
-              title: const Text('Lihat perjalanan perolehan'),
+              title: const Text('View procurement journey'),
               children: [
                 StatusTimeline(steps: tender.buildTimelineSteps()),
                 const SizedBox(height: AppSpacing.md),
@@ -362,14 +362,14 @@ class _TenderCard extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed:
                       working ? null : onReview,
-                      child: const Text('Tolak'),
+                      child: const Text('Reject'),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: ElevatedButton(
                       onPressed: working ? null : onReview,
-                      child: const Text('Terima'),
+                      child: const Text('Accept'),
                     ),
                   ),
                 ],
@@ -380,7 +380,7 @@ class _TenderCard extends StatelessWidget {
               ElevatedButton.icon(
                 onPressed: working ? null : onIssueOrder,
                 icon: const Icon(Icons.add_shopping_cart),
-                label: const Text('Keluarkan pesanan'),
+                label: const Text('Issue order'),
               ),
             ],
           ],
@@ -435,16 +435,16 @@ class _QuantityDialogState extends State<_QuantityDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Keluarkan pesanan'),
+      title: const Text('Issue order'),
       content: TextField(
         controller: _controller,
         keyboardType: TextInputType.number,
-        decoration: const InputDecoration(labelText: 'Kuantiti'),
+        decoration: const InputDecoration(labelText: 'Quantity'),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Batal'),
+          child: const Text('Cancel'),
         ),
         FilledButton(
           onPressed: () {
@@ -453,7 +453,7 @@ class _QuantityDialogState extends State<_QuantityDialog> {
               Navigator.pop(context, quantity);
             }
           },
-          child: const Text('Teruskan'),
+          child: const Text('Continue'),
         ),
       ],
     );
@@ -471,8 +471,8 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('Tawaran tidak dapat dimuat.'),
-          TextButton(onPressed: onRetry, child: const Text('Cuba lagi')),
+          const Text('Unable to load tenders.'),
+          TextButton(onPressed: onRetry, child: const Text('Try again')),
         ],
       ),
     );

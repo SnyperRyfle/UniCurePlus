@@ -41,7 +41,7 @@ class PesananAcceptedScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.lg),
           const Center(
-            child: Text('Pesanan diterima',
+            child: Text('Order accepted',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           ),
           const SizedBox(height: AppSpacing.xs),
@@ -61,12 +61,12 @@ class PesananAcceptedScreen extends StatelessWidget {
                   ),
                   const Divider(),
                   DetailRow(
-                    label: 'Kuantiti',
+                    label: 'Quantity',
                     value: order == null ? '-' : '${order!.quantity} unit',
                   ),
                   const Divider(),
                   DetailRow(
-                      label: 'Jumlah pesanan',
+                      label: 'Order amount',
                       value: order == null
                           ? '-'
                           : 'RM${order!.amount.toStringAsFixed(2)}',
@@ -76,25 +76,25 @@ class PesananAcceptedScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Langkah seterusnya'),
+          const SectionLabel('Next steps'),
           const Card(
             child: Padding(
               padding: EdgeInsets.all(AppSpacing.lg),
               child: StatusTimeline(
                 steps: [
                   TimelineStep(
-                    title: 'Pesanan diterima',
-                    subtitle: 'Selesai',
+                    title: 'Order accepted',
+                    subtitle: 'Completed',
                     done: true,
                   ),
                   TimelineStep(
-                    title: 'Penghantaran barang',
-                    subtitle: 'Sediakan penghantaran',
+                    title: 'Goods delivery',
+                    subtitle: 'Prepare delivery',
                     done: false,
                   ),
                   TimelineStep(
-                    title: 'Penyediaan invois',
-                    subtitle: 'Selepas penghantaran',
+                    title: 'Invoice preparation',
+                    subtitle: 'After delivery',
                     done: false,
                   ),
                 ],
@@ -103,12 +103,12 @@ class PesananAcceptedScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           PrimaryButton(
-            label: 'Sediakan invois',
+            label: 'Prepare invoice',
             onPressed: () => context.go('/invois/baru'),
           ),
           const SizedBox(height: AppSpacing.md),
           SecondaryButton(
-            label: 'Kembali ke utama',
+            label: 'Back to home',
             onPressed: () => context.go('/home'),
           ),
         ],

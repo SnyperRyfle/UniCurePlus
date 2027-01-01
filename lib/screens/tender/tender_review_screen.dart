@@ -59,27 +59,27 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
 
     return TenderStepScaffold(
       stepIndex: 3,
-      title: 'Semak & hantar',
+      title: 'Review & submit',
       onBack: () => context.go('/tawaran/baru/dokumen'),
       content: [
-        const SectionLabel('Maklumat tawaran'),
+        const SectionLabel('Tender information'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 DetailRow(
-                  label: 'Nama pelawaan', 
+                  label: 'Invitation name', 
                   value: _draft.invitationTitle,
                   ),
                 const Divider(),
                 DetailRow(
-                  label: 'No. pelawaan', 
+                  label: 'Invitation no.', 
                   value: _draft.invitationId,
                   ),
                 const Divider(),
                 DetailRow(
-                  label: 'Tarikh tutup', 
+                  label: 'Closing date', 
                   value: _draft.closingDate,
                   ),
               ],
@@ -87,7 +87,7 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        const SectionLabel('Spesifikasi'),
+        const SectionLabel('Specification'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
@@ -95,25 +95,25 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
               children: [
                 DetailRow(label: 'Item', value: _draft.specification),
                 const Divider(),
-                DetailRow(label: 'Kuantiti', value: '${_draft.quantity} rim'),
+                DetailRow(label: 'Quantity', value: '${_draft.quantity} reams'),
               ],
             ),
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        const SectionLabel('Harga tawaran'),
+        const SectionLabel('Tender price'),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.lg),
             child: Column(
               children: [
                 DetailRow(
-                  label: 'Harga seunit', 
+                  label: 'Unit price', 
                   value: 'RM${_draft.unitPrice.toStringAsFixed(2)}'
                   ),
                 const Divider(),
                 DetailRow(
-                  label: 'Jumlah', 
+                  label: 'Amount', 
                   value: 'RM${_draft.totalAmount.toStringAsFixed(2)}',
                   emphasize: true,
                   ),
@@ -122,14 +122,14 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.lg),
-        const SectionLabel('Dokumen'),
+        const SectionLabel('Documents'),
         Card(
           child: Column(
             children: docs.isEmpty
                 ? const [
                     ListTile(
                       leading: Icon(Icons.description_outlined),
-                      title: Text('Tiada dokumen dilampirkan'),
+                      title: Text('No documents attached'),
                     ),
                   ]
                 : docs
@@ -149,20 +149,20 @@ class _TenderReviewScreenState extends State<TenderReviewScreen> {
           value: _agreed,
           onChanged: (v) => setState(() => _agreed = v ?? false),
           title: const Text(
-            'Saya mengesahkan maklumat tawaran ini betul. '
-            'Tawaran yang dihantar tidak boleh dipinda.',
+            'I confirm that this tender information is correct. '
+            'A submitted tender cannot be changed.',
             style: TextStyle(fontSize: 12, color: AppColors.grey700),
           ),
         ),
       ],
       actions: [
         PrimaryButton(
-          label: _isSubmitting ? 'Sedang menghantar...' : 'Hantar tawaran',
+          label: _isSubmitting ? 'Submitting...' : 'Submit tender',
           onPressed: _agreed && !_isSubmitting ? _submitTender : null,
         ),
         const SizedBox(height: AppSpacing.sm),
         SecondaryButton(
-          label: 'Kembali semula',
+          label: 'Back',
           onPressed: _isSubmitting
           ? null
           : () => context.go('/tawaran/baru/dokumen'),

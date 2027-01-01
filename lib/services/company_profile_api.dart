@@ -121,11 +121,11 @@ class CompanyProfileApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const CompanyProfileApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const CompanyProfileApiException(
-        'Tidak dapat menyambung ke server pendaftaran pembekal.',
+        'Unable to connect to the supplier registration server.',
       );
     }
 
@@ -134,25 +134,25 @@ class CompanyProfileApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const CompanyProfileApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
 
     if (decoded is! Map<String, dynamic>) {
-      throw const CompanyProfileApiException('Format jawapan server tidak sah.');
+      throw const CompanyProfileApiException('The server response format is invalid.');
     }
 
     if (response.statusCode != 201 || decoded['success'] != true) {
       final message = decoded['message'];
       throw CompanyProfileApiException(
-        message is String ? message : 'Pendaftaran pembekal tidak berjaya.',
+        message is String ? message : 'Supplier registration unsuccessful.',
       );
     }
 
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const CompanyProfileApiException(
-        'Maklumat pembekal daripada server tidak lengkap.',
+        'Supplier information from the server is incomplete.',
       );
     }
     return CompanyProfile.fromJson(data);
@@ -188,11 +188,11 @@ class CompanyProfileApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const CompanyProfileApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const CompanyProfileApiException(
-        'Tidak dapat menyambung ke server kemaskini pembekal.',
+        'Unable to connect to the supplier update server.',
       );
     }
 
@@ -201,25 +201,25 @@ class CompanyProfileApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const CompanyProfileApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
 
     if (decoded is! Map<String, dynamic>) {
-      throw const CompanyProfileApiException('Format jawapan server tidak sah.');
+      throw const CompanyProfileApiException('The server response format is invalid.');
     }
 
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw CompanyProfileApiException(
-        message is String ? message : 'Kemaskini pembekal tidak berjaya.',
+        message is String ? message : 'Supplier update unsuccessful.',
       );
     }
 
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const CompanyProfileApiException(
-        'Maklumat pembekal dari server tidak lengkap.',
+        'Supplier information from the server is incomplete.',
       );
     }
     return CompanyProfile.fromJson(data);

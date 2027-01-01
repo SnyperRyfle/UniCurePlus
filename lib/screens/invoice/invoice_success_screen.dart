@@ -14,7 +14,7 @@ class InvoiceSuccessScreen extends StatelessWidget {
     final extra = GoRouterState.of(context).extra;
     if (extra is! Invoice) {
       return const Scaffold(
-        body: Center(child: Text('Tiada data invois')),
+        body: Center(child: Text('No invoice data')),
       );
     }
 
@@ -23,16 +23,16 @@ class InvoiceSuccessScreen extends StatelessWidget {
     return Scaffold(
       appBar: const BrandAppBar(),
       body: SuccessView(
-        title: 'Invois dihantar',
-        subtitle: '${invoice.invoiceNo}\nInvois menunggu semakan kewangan',
+        title: 'Invoice submitted',
+        subtitle: '${invoice.invoiceNo}\nInvoice awaiting financial review',
         actions: [
           PrimaryButton(
-            label: 'Lihat status',
+            label: 'View status',
             onPressed: () => context.go('/invois/${invoice.id}/status', extra: invoice),
           ),
           const SizedBox(height: 12),
           SecondaryButton(
-            label: 'Kembali ke utama',
+            label: 'Back to home',
             onPressed: () => context.go('/home'),
           ),
         ],

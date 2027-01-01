@@ -85,7 +85,7 @@ class OrdersApi {
     if (response.statusCode != 201 || decoded['success'] != true) {
       final message = decoded['message'];
       throw OrdersApiException(
-        message is String ? message : 'Pesanan tidak dapat dikeluarkan.',
+        message is String ? message : 'Unable to issue the order.',
       );
     }
     return _parseOrder(decoded['data']);
@@ -111,7 +111,7 @@ class OrdersApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw OrdersApiException(
-        message is String ? message : 'Status penghantaran tidak dapat dikemas kini.',
+        message is String ? message : 'Unable to update the delivery status.',
       );
     }
     return _parseOrder(decoded['data']);
@@ -139,7 +139,7 @@ class OrdersApi {
       }
       final message = decoded?['message'];
       throw OrdersApiException(
-        message is String ? message : 'Pesanan tidak dapat diterima.',
+        message is String ? message : 'Unable to accept the order.',
       );
     }
 
@@ -147,24 +147,24 @@ class OrdersApi {
     if (decoded is! Map<String, dynamic> ||
         decoded['success'] != true ||
         decoded['data'] is! Map<String, dynamic>) {
-      throw const OrdersApiException('Jawapan penerimaan pesanan tidak sah.');
+      throw const OrdersApiException('The order acceptance response is invalid.');
     }
 
     try {
       final order = Order.fromJson(decoded['data'] as Map<String, dynamic>);
       if (order.status != 'Diterima') {
         throw const OrdersApiException(
-          'Status pesanan tidak dikemas kini kepada Diterima.',
+          'The order status was not updated to Accepted.',
         );
       }
       return order;
     } on FormatException {
       throw const OrdersApiException(
-        'Maklumat pesanan daripada server tidak lengkap.',
+        'Order information from the server is incomplete.',
       );
     } on TypeError {
       throw const OrdersApiException(
-        'Maklumat pesanan daripada server tidak lengkap.',
+        'Order information from the server is incomplete.',
       );
     }
   }
@@ -174,10 +174,10 @@ class OrdersApi {
     try {
       decoded = jsonDecode(response.body);
     } on FormatException {
-      throw const OrdersApiException('Server memulangkan jawapan tidak sah.');
+      throw const OrdersApiException('The server returned an invalid response.');
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const OrdersApiException('Format jawapan server tidak sah.');
+      throw const OrdersApiException('The server response format is invalid.');
     }
     return decoded;
   }
@@ -185,14 +185,14 @@ class OrdersApi {
   Order _parseOrder(dynamic data) {
     if (data is! Map<String, dynamic>) {
       throw const OrdersApiException(
-        'Maklumat pesanan daripada server tidak sah.',
+        'Order information from the server is invalid.',
       );
     }
     try {
       return Order.fromJson(data);
     } on TypeError {
       throw const OrdersApiException(
-        'Maklumat pesanan daripada server tidak lengkap.',
+        'Order information from the server is incomplete.',
       );
     }
   }

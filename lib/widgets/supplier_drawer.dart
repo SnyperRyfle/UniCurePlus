@@ -73,7 +73,7 @@ class SupplierDrawer extends StatelessWidget {
                 Text(
                   companyName?.trim().isNotEmpty == true
                       ? companyName!
-                      : 'Pembekal UiTM',
+                      : 'UiTM Supplier',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
@@ -97,31 +97,31 @@ class SupplierDrawer extends StatelessWidget {
                   route: '/home',
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home,
-                  label: 'Utama',
+                  label: 'Home',
                 ),
                 navItem(
                   route: '/pelawaan',
                   icon: Icons.mail_outline,
                   activeIcon: Icons.mail,
-                  label: 'Pelawaan',
+                  label: 'Invitations',
                 ),
                 navItem(
                   route: '/tawaran-saya',
                   icon: Icons.description_outlined,
                   activeIcon: Icons.description,
-                  label: 'Tawaran',
+                  label: 'Tenders',
                 ),
                 navItem(
                   route: '/pesanan',
                   icon: Icons.local_shipping_outlined,
                   activeIcon: Icons.local_shipping,
-                  label: 'Pesanan',
+                  label: 'Orders',
                 ),
                 navItem(
                   route: '/profil',
                   icon: Icons.person_outline,
                   activeIcon: Icons.person,
-                  label: 'Profil',
+                  label: 'Profile',
                 ),
               ],
             ),
@@ -132,7 +132,7 @@ class SupplierDrawer extends StatelessWidget {
               child: ListTile(
                 leading: const Icon(Icons.logout, color: AppColors.danger),
                 title: const Text(
-                  'Log keluar',
+                  'Log out',
                   style: TextStyle(
                     color: AppColors.danger,
                     fontWeight: FontWeight.w600,

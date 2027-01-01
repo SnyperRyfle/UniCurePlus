@@ -88,20 +88,20 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sahkan penghantaran'),
+        title: const Text('Confirm delivery'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Tandakan pesanan tempatan ini sebagai telah dihantar oleh pembekal?',
+              'Mark this local order as delivered by the supplier?',
             ),
             const SizedBox(height: AppSpacing.md),
-            DetailRow(label: 'No. Pesanan', value: order.poNumber),
-            DetailRow(label: 'Pembekal', value: order.companyName ?? '-'),
-            DetailRow(label: 'Kuantiti', value: '${order.quantity} unit'),
+            DetailRow(label: 'Order No.', value: order.poNumber),
+            DetailRow(label: 'Supplier', value: order.companyName ?? '-'),
+            DetailRow(label: 'Quantity', value: '${order.quantity} unit'),
             DetailRow(
-              label: 'Jumlah',
+              label: 'Amount',
               value: 'RM${order.amount.toStringAsFixed(2)}',
               emphasize: true,
             ),
@@ -110,11 +110,11 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sahkan'),
+            child: const Text('Confirm'),
           ),
         ],
       ),
@@ -134,7 +134,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
         // Push audit record onto LIFO Stack
         _actionStack.push(
           AdminActionRecord(
-            title: 'Penghantaran disahkan (${updated.poNumber})',
+            title: 'Delivery confirmed (${updated.poNumber})',
             subtitle: updated.title,
             timestamp: DateTime.now(),
           ),
@@ -144,7 +144,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${updated.poNumber} ditandakan sebagai Dihantar.'),
+          content: Text('${updated.poNumber} marked as Dispatched.'),
         ),
       );
     } on OrdersApiException catch (error) {
@@ -158,7 +158,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
       setState(() => _submittingOrderId = null);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Ralat rangkaian semasa mengesahkan penghantaran.'),
+          content: Text('Network error while confirming delivery.'),
         ),
       );
     }
@@ -218,7 +218,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 const Text(
-                  'Pesanan tempatan',
+                  'Local orders',
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: AppSpacing.md),
@@ -254,7 +254,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                         leading:
                             const Icon(Icons.local_shipping_outlined, size: 20),
                         title: Text(
-                          'Giliran penghantaran seterusnya: ${nextInQueue.poNumber}',
+                          'Next delivery in queue: ${nextInQueue.poNumber}',
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -270,7 +270,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 // Supplier / PO search field backed by BST & Linked List traversal
                 TextField(
                   decoration: const InputDecoration(
-                    hintText: 'Cari pembekal atau no. pesanan...',
+                    hintText: 'Search supplier or order no...',
                     prefixIcon: Icon(Icons.search),
                     isDense: true,
                   ),
@@ -290,7 +290,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(right: AppSpacing.sm),
                         child: ChoiceChip(
-                          label: Text('$label ($count)'),
+                          label: Text('${displayStatus(label)} ($count)'),
                           selected: _selectedTabIndex == index,
                           onSelected: (_) {
                             setState(() => _selectedTabIndex = index);
@@ -305,7 +305,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 if (filteredOrders.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-                    child: Center(child: Text('Tiada pesanan ditemui')),
+                    child: Center(child: Text('No orders found')),
                   )
                 else
                   ...filteredOrders.map(
@@ -320,15 +320,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                           subtitle: Text(
                             '${order.title} · ${order.companyName ?? '-'}',
                           ),
-                          trailing: StatusPill(label: order.status),
+                          trailing: StatusPill(label: order.statusLabel),
                           childrenPadding: const EdgeInsets.all(AppSpacing.lg),
                           children: [
                             DetailRow(
-                              label: 'Agensi',
+                              label: 'Agency',
                               value: order.agency,
                             ),
                             DetailRow(
-                              label: 'Pembekal',
+                              label: 'Supplier',
                               value: order.companyName ?? '-',
                             ),
                             if (order.registrationNo != null &&
@@ -339,15 +339,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                               ),
                             if (order.tenderId != null)
                               DetailRow(
-                                label: 'Rujukan Tawaran',
+                                label: 'Tender reference',
                                 value: order.tenderId!,
                               ),
                             DetailRow(
-                              label: 'Kuantiti',
+                              label: 'Quantity',
                               value: '${order.quantity} unit',
                             ),
                             DetailRow(
-                              label: 'Jumlah',
+                              label: 'Amount',
                               value: 'RM${order.amount.toStringAsFixed(2)}',
                               emphasize: true,
                             ),
@@ -370,7 +370,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                                           ),
                                         )
                                       : const Icon(Icons.check_circle_outline),
-                                  label: const Text('Sahkan penghantaran'),
+                                  label: const Text('Confirm delivery'),
                                 ),
                               ),
                             ],
@@ -399,8 +399,8 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Pesanan tidak dapat dimuat.'),
-            TextButton(onPressed: onRetry, child: const Text('Cuba lagi')),
+            const Text('Unable to load orders.'),
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
           ],
         ),
       );

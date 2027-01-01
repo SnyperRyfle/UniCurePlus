@@ -89,11 +89,11 @@ class InvitationsApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const InvitationsApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const InvitationsApiException(
-        'Tidak dapat menyambung ke server pelawaan.',
+        'Unable to connect to the invitation server.',
       );
     }
 
@@ -101,14 +101,14 @@ class InvitationsApi {
     if (response.statusCode != 201 || decoded['success'] != true) {
       final message = decoded['message'];
       throw InvitationsApiException(
-        message is String ? message : 'Pelawaan tidak dapat diterbitkan.',
+        message is String ? message : 'Unable to publish the invitation.',
       );
     }
 
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const InvitationsApiException(
-        'Maklumat pelawaan daripada server tidak lengkap.',
+        'Invitation information from the server is incomplete.',
       );
     }
     return Invitation.fromJson(data);
@@ -133,11 +133,11 @@ class InvitationsApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const InvitationsApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const InvitationsApiException(
-        'Tidak dapat menyambung ke server pelawaan.',
+        'Unable to connect to the invitation server.',
       );
     }
 
@@ -145,14 +145,14 @@ class InvitationsApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw InvitationsApiException(
-        message is String ? message : 'Pelawaan tidak dapat ditutup.',
+        message is String ? message : 'Unable to close the invitation.',
       );
     }
 
     final data = decoded['data'];
     if (data is! Map<String, dynamic>) {
       throw const InvitationsApiException(
-        'Maklumat pelawaan daripada server tidak lengkap.',
+        'Invitation information from the server is incomplete.',
       );
     }
     return Invitation.fromJson(data);
@@ -165,11 +165,11 @@ class InvitationsApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const InvitationsApiException(
-        'Server memulangkan jawapan yang tidak sah.',
+        'The server returned an invalid response.',
       );
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const InvitationsApiException('Format jawapan server tidak sah.');
+      throw const InvitationsApiException('The server response format is invalid.');
     }
     return decoded;
   }

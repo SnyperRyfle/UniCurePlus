@@ -18,15 +18,48 @@ export 'procurement_structures.dart'
 
 enum InvitationStatus { baru, aktif, tutup }
 
+String displayStatus(String status) {
+  switch (status) {
+    case 'Baru':
+      return 'New';
+    case 'Aktif':
+      return 'Active';
+    case 'Tutup':
+      return 'Closed';
+    case 'Draf':
+      return 'Draft';
+    case 'Dihantar':
+      return 'Submitted';
+    case 'Berjaya':
+      return 'Awarded';
+    case 'Tidak berjaya':
+      return 'Unsuccessful';
+    case 'Pesanan baharu':
+      return 'New order';
+    case 'Diterima':
+      return 'Accepted';
+    case 'Dibayar':
+      return 'Paid';
+    case 'Selesai':
+      return 'Completed';
+    case 'Menunggu':
+      return 'Pending';
+    case 'Dalam proses':
+      return 'In progress';
+    default:
+      return status;
+  }
+}
+
 extension InvitationStatusLabel on InvitationStatus {
   String get label {
     switch (this) {
       case InvitationStatus.baru:
-        return 'Baru';
+        return 'New';
       case InvitationStatus.aktif:
-        return 'Aktif';
+        return 'Active';
       case InvitationStatus.tutup:
-        return 'Tutup';
+        return 'Closed';
     }
   }
 }
@@ -64,7 +97,7 @@ class Invitation extends ProcurementDocument {
 
   @override
   String summarySubtitle() =>
-      '$id · $agency · $invitedCount pembekal dijemput';
+      '$id · $agency · $invitedCount suppliers invited';
 
   @override
   List<TimelineStep> buildTimelineSteps() {
@@ -72,18 +105,18 @@ class Invitation extends ProcurementDocument {
     final hasSubmissions = submittedCount > 0;
     return [
       TimelineStep(
-        title: 'Pelawaan diterbitkan',
+        title: 'Invitation published',
         subtitle: '$agency · $location',
         done: true,
       ),
       TimelineStep(
-        title: 'Penyertaan pembekal',
-        subtitle: '$submittedCount / $invitedCount tawaran dihantar',
+        title: 'Supplier participation',
+        subtitle: '$submittedCount / $invitedCount tenders submitted',
         done: hasSubmissions || isClosed,
       ),
       TimelineStep(
-        title: 'Tarikh tutup pelawaan',
-        subtitle: isClosed ? 'Telah ditutup' : closingDate,
+        title: 'Invitation closing date',
+        subtitle: isClosed ? 'Closed' : closingDate,
         done: isClosed,
       ),
     ];
@@ -162,11 +195,24 @@ class Tender extends ProcurementDocument {
   });
 
   @override
-  String get statusLabel => status;
+  String get statusLabel {
+    switch (status) {
+      case 'Draf':
+        return 'Draft';
+      case 'Dihantar':
+        return 'Submitted';
+      case 'Berjaya':
+        return 'Awarded';
+      case 'Tidak berjaya':
+        return 'Unsuccessful';
+      default:
+        return status;
+    }
+  }
 
   @override
   String summarySubtitle() =>
-      '${companyName ?? 'Pembekal'} · ${agency ?? invitationId ?? id}';
+      '${companyName ?? 'Supplier'} · ${agency ?? invitationId ?? id}';
 
   @override
   List<TimelineStep> buildTimelineSteps() {
@@ -174,18 +220,18 @@ class Tender extends ProcurementDocument {
     final evaluated = status == 'Berjaya' || status == 'Tidak berjaya';
     return [
       TimelineStep(
-        title: 'Tawaran dihantar',
-        subtitle: submitted ? submittedDate : 'Belum dihantar',
+        title: 'Tender submitted',
+        subtitle: submitted ? submittedDate : 'Not submitted',
         done: submitted,
       ),
       TimelineStep(
-        title: 'Penilaian tawaran',
-        subtitle: evaluated ? status : 'Menunggu penilaian',
+        title: 'Tender evaluation',
+        subtitle: evaluated ? statusLabel : 'Pending evaluation',
         done: evaluated,
       ),
       TimelineStep(
-        title: 'Pesanan tempatan',
-        subtitle: hasOrder ? 'Telah dikeluarkan' : 'Menunggu keputusan',
+        title: 'Local order',
+        subtitle: hasOrder ? 'Issued' : 'Pending decision',
         done: hasOrder,
       ),
     ];
@@ -246,7 +292,18 @@ class Order extends ProcurementDocument {
   });
 
   @override
-  String get statusLabel => status;
+  String get statusLabel {
+    switch (status) {
+      case 'Pesanan baharu':
+        return 'New order';
+      case 'Diterima':
+        return 'Accepted';
+      case 'Dihantar':
+        return 'Dispatched';
+      default:
+        return status;
+    }
+  }
 
   @override
   String summarySubtitle() =>
@@ -258,18 +315,18 @@ class Order extends ProcurementDocument {
     final delivered = status == 'Dihantar';
     return [
       TimelineStep(
-        title: 'Pesanan dikeluarkan',
-        subtitle: createdDate ?? 'Pesanan tempatan',
+        title: 'Order issued',
+        subtitle: createdDate ?? 'Local order',
         done: true,
       ),
       TimelineStep(
-        title: 'Pesanan diterima',
-        subtitle: accepted ? 'Selesai' : 'Menunggu pengesahan pembekal',
+        title: 'Order accepted',
+        subtitle: accepted ? 'Completed' : 'Pending supplier confirmation',
         done: accepted,
       ),
       TimelineStep(
-        title: 'Penghantaran barang',
-        subtitle: delivered ? 'Selesai' : 'Menunggu penghantaran',
+        title: 'Goods delivery',
+        subtitle: delivered ? 'Completed' : 'Pending delivery',
         done: delivered,
       ),
     ];
@@ -326,11 +383,22 @@ class Invoice extends ProcurementDocument {
   });
 
   @override
-  String get statusLabel => status;
+  String get statusLabel {
+    switch (status) {
+      case 'Draf':
+        return 'Draft';
+      case 'Dihantar':
+        return 'Submitted';
+      case 'Dibayar':
+        return 'Paid';
+      default:
+        return status;
+    }
+  }
 
   @override
   String summarySubtitle() =>
-      '$invoiceNo · $orderRef · ${companyName ?? 'Pembekal'}';
+      '$invoiceNo · $orderRef · ${companyName ?? 'Supplier'}';
 
   @override
   List<TimelineStep> buildTimelineSteps() {
@@ -338,13 +406,13 @@ class Invoice extends ProcurementDocument {
     final paid = status == 'Dibayar';
     return [
       TimelineStep(
-        title: 'Invois dihantar',
-        subtitle: submitted ? date : 'Belum dihantar',
+        title: 'Invoice submitted',
+        subtitle: submitted ? date : 'Not submitted',
         done: submitted,
       ),
       TimelineStep(
-        title: 'Bayaran diproses',
-        subtitle: paid ? 'Dibayar' : 'Menunggu bayaran',
+        title: 'Payment processing',
+        subtitle: paid ? 'Paid' : 'Pending payment',
         done: paid,
       ),
     ];

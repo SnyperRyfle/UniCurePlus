@@ -40,10 +40,10 @@ class InvoicesApi {
           );
     } on TimeoutException {
       throw const InvoicesApiException(
-          'Sambungan ke server mengambil masa terlalu lama.');
+          'The connection to the server timed out.');
     } on http.ClientException {
       throw const InvoicesApiException(
-        'Tidak dapat menyambung ke server invois. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the invoice server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -51,14 +51,14 @@ class InvoicesApi {
     if (response.statusCode != 200 || decoded['success'] != true) {
       final message = decoded['message'];
       throw InvoicesApiException(
-        message is String ? message : 'Senarai invois tidak dapat dimuat.',
+        message is String ? message : 'Unable to load the invoice list.',
       );
     }
 
     final data = decoded['data'];
     if (data is! List) {
       throw const InvoicesApiException(
-          'Senarai invois daripada server tidak sah.');
+          'The invoice list from the server is invalid.');
     }
 
     return data.map(_parseInvoice).toList(growable: false);
@@ -84,11 +84,11 @@ class InvoicesApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const InvoicesApiException(
-        'Sambungan ke server mengambil masa terlalu lama.',
+        'The connection to the server timed out.',
       );
     } on http.ClientException {
       throw const InvoicesApiException(
-        'Tidak dapat menyambung ke server invois. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the invoice server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -98,7 +98,7 @@ class InvoicesApi {
       throw InvoicesApiException(
         message is String
             ? message
-            : 'Status bayaran tidak dapat dikemas kini.',
+            : 'Unable to update the payment status.',
       );
     }
     return _parseInvoice(decoded['data']);
@@ -129,10 +129,10 @@ class InvoicesApi {
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
       throw const InvoicesApiException(
-          'Sambungan ke server mengambil masa terlalu lama.');
+          'The connection to the server timed out.');
     } on http.ClientException {
       throw const InvoicesApiException(
-        'Tidak dapat menyambung ke server invois. Pastikan Apache dan MySQL berjalan.',
+        'Unable to connect to the invoice server. Ensure Apache and MySQL are running.',
       );
     }
 
@@ -141,7 +141,7 @@ class InvoicesApi {
     if (response.statusCode != 201 || decoded['success'] != true) {
       final message = decoded['message'];
       throw InvoicesApiException(
-        message is String ? message : 'Invois tidak dapat dihantar.',
+        message is String ? message : 'Unable to submit the invoice.',
       );
     }
 
@@ -154,10 +154,10 @@ class InvoicesApi {
       decoded = jsonDecode(response.body);
     } on FormatException {
       throw const InvoicesApiException(
-          'Server memulangkan jawapan yang tidak sah.');
+          'The server returned an invalid response.');
     }
     if (decoded is! Map<String, dynamic>) {
-      throw const InvoicesApiException('Format jawapan server tidak sah.');
+      throw const InvoicesApiException('The server response format is invalid.');
     }
     return decoded;
   }
@@ -171,7 +171,7 @@ class InvoicesApi {
         data['amount'] is! num ||
         data['status'] is! String) {
       throw const InvoicesApiException(
-          'Maklumat invois daripada server tidak lengkap.');
+          'Invoice information from the server is incomplete.');
     }
     return Invoice(
       id: data['id'] as String,

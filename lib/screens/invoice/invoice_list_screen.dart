@@ -39,17 +39,17 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
             padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
               const Text(
-                'Invois',
+                'Invoices',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: AppSpacing.md),
               PrimaryButton(
-                label: 'Sediakan invois',
+                label: 'Prepare invoice',
                 icon: Icons.add,
                 onPressed: () => context.go('/invois/baru'),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const SectionLabel('Invois terkini'),
+              const SectionLabel('Recent invoices'),
               if (invoiceStore.isLoading && invoices.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),
@@ -69,7 +69,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                         onPressed: invoiceStore.isLoading
                             ? null
                             : invoiceStore.loadInvoices,
-                        child: const Text('Cuba lagi'),
+                        child: const Text('Try again'),
                       ),
                     ],
                   ),
@@ -79,7 +79,7 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                   invoices.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(AppSpacing.xl),
-                  child: Center(child: Text('Tiada invois')),
+                  child: Center(child: Text('No invoices')),
                 ),
               ...invoices.map(
                 (inv) => Padding(
@@ -113,12 +113,12 @@ class _InvoiceListScreenState extends State<InvoiceListScreen> {
                                     ),
                                   ),
                                 ),
-                                StatusPill(label: inv.status),
+                                StatusPill(label: inv.statusLabel),
                               ],
                             ),
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              'Rujukan: ${inv.orderRef}',
+                              'Reference: ${inv.orderRef}',
                               style: const TextStyle(
                                 color: AppColors.grey500,
                                 fontSize: 12,

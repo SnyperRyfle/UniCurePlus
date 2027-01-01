@@ -30,11 +30,11 @@ class TenderDeliveryRecordScreen extends StatelessWidget {
         children: [
           const Expanded(
           child: Text(
-            'Rekod penghantaran',
+            'Delivery record',
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
               ),
             ),
-           StatusPill(label: tender.status),
+           StatusPill(label: tender.statusLabel),
           ],
         ),
           const SizedBox(height: AppSpacing.xs),
@@ -49,12 +49,12 @@ Text(
               child: Column(
                 children: [
                   // CHANGED (was: hardcoded 'Bekalan kertas A4' / 'TWR-CONTOH-011' / 'RM2,308.00'): use live tender fields
-                  DetailRow(label: 'Nama tawaran', value: tender.title),
+                  DetailRow(label: 'Tender name', value: tender.title),
                   const Divider(),
-                  DetailRow(label: 'No. tawaran', value: tender.id),
+                  DetailRow(label: 'Tender no.', value: tender.id),
                   const Divider(),
                   DetailRow(
-                    label: 'Jumlah tawaran',
+                    label: 'Tender amount',
                     value: 'RM${tender.amount.toStringAsFixed(2)}',
                     emphasize: true,
                   ),
@@ -63,7 +63,7 @@ Text(
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Status penghantaran'),
+          const SectionLabel('Delivery status'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
@@ -71,28 +71,28 @@ Text(
               child: StatusTimeline(
                 steps: [
                   TimelineStep(
-                    title: 'Tawaran disediakan',
+                    title: 'Tender prepared',
                     subtitle: tender.submittedDate,
                     done: true,
                   ),
                   TimelineStep(
-                    title: 'Tawaran dihantar',
+                    title: 'Tender submitted',
                     subtitle:
-                        isSubmitted ? tender.submittedDate : 'Belum dihantar',
+                        isSubmitted ? tender.submittedDate : 'Not submitted',
                     done: isSubmitted,
                   ),
                   TimelineStep(
-                    title: 'Penilaian',
+                    title: 'Evaluation',
                     subtitle: isAwarded
-                        ? 'Selesai'
+                        ? 'Completed'
                         : isSubmitted
-                            ? 'Dalam proses'
-                            : 'Menunggu penghantaran',
+                            ? 'In progress'
+                            : 'Pending delivery',
                     done: isAwarded,
                   ),
                   TimelineStep(
-                    title: 'Keputusan',
-                    subtitle: isAwarded ? 'Berjaya' : 'Menunggu',
+                    title: 'Decision',
+                    subtitle: isAwarded ? 'Awarded' : 'Pending',
                     done: isAwarded,
                   ),
                 ],
@@ -101,7 +101,7 @@ Text(
           ),
           const SizedBox(height: AppSpacing.xl),
           SecondaryButton(
-            label: 'Kembali ke tawaran',
+            label: 'Back to tenders',
             onPressed: () => context.go('/tawaran-saya'),
           ),
         ],

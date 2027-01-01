@@ -134,7 +134,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Tandakan semua dibaca'),
+                  : const Text('Mark all as read'),
             ),
         ],
       ),
@@ -162,7 +162,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _loadNotifications,
-                child: const Text('Cuba lagi'),
+                child: const Text('Try again'),
               ),
             ],
           ),
@@ -173,7 +173,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_notifications.isEmpty) {
       return Center(
         child: Text(
-          'Tiada notifikasi',
+          'No notifications',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

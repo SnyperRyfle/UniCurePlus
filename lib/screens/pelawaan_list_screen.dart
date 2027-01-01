@@ -23,7 +23,7 @@ class _PelawaanListScreenState extends State<PelawaanListScreen> {
   int _tab = 0; // 0 Semua, 1 Baru, 2 Tutup
   String _query = '';
 
-  static const _tabs = ['Semua', 'Baru', 'Tutup'];
+  static const _tabs = ['All', 'New', 'Closed'];
 
   //fetching details from a MySQL database
   @override
@@ -67,14 +67,14 @@ List<Invitation> _filter(List<Invitation> items) {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Pelawaan',
+                const Text('Invitations',
                     style:
                         TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   onChanged: (v) => setState(() => _query = v),
                   decoration: const InputDecoration(
-                    hintText: 'Cari pelawaan atau agensi',
+                    hintText: 'Search invitations or agency',
                     prefixIcon: Icon(Icons.search, size: 20),
                   ),
                 ),
@@ -120,13 +120,13 @@ List<Invitation> _filter(List<Invitation> items) {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const Text(
-                            'Pelawaan tidak dapat dimuat daripada server.',
+                            'Unable to load invitations from the server.',
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: AppSpacing.md),
                           TextButton(
                             onPressed: _retry,
-                            child: const Text('Cuba lagi'),
+                            child: const Text('Try again'),
              ),
            ],
           ),
@@ -138,7 +138,7 @@ List<Invitation> _filter(List<Invitation> items) {
                 if (filtered.isEmpty) {
                   return const Center(
                     child: Text(
-                      'Tiada pelawaan',
+                      'No invitations',
                       style: TextStyle(color: AppColors.grey500),
                     ),
                   );
