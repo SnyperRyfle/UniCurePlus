@@ -33,23 +33,23 @@ void main() {
 
     router.go('/invois/test/status', extra: testInvoice('Draf'));
     await tester.pumpAndSettle();
-    expect(find.text('Belum dihantar'), findsOneWidget);
-    expect(find.text('Menunggu penghantaran'), findsNWidgets(2));
+    expect(find.text('Not submitted'), findsOneWidget);
+    expect(find.text('Pending delivery'), findsNWidgets(2));
 
     router.go(
       '/invois/test/status',
       extra: testInvoice('Dihantar'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Dalam proses'), findsOneWidget);
-    expect(find.text('Menunggu'), findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('Pending'), findsOneWidget);
 
     router.go(
       '/invois/test/status',
       extra: testInvoice('Dibayar'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Selesai'), findsOneWidget);
-    expect(find.text('Dibayar'), findsNWidgets(2));
+    expect(find.text('Completed'), findsOneWidget);
+    expect(find.text('Paid'), findsNWidgets(2));
   });
 }

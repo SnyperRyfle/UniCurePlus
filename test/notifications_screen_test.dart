@@ -46,13 +46,13 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Pesanan diterima'), findsOneWidget);
-    expect(find.text('Tandakan semua dibaca'), findsOneWidget);
+    expect(find.text('Mark all as read'), findsOneWidget);
 
     await tester.tap(find.text('Pesanan diterima'));
     await tester.pumpAndSettle();
 
     expect(markedId, 7);
-    expect(find.text('Tandakan semua dibaca'), findsNothing);
+    expect(find.text('Mark all as read'), findsNothing);
   });
 
   testWidgets('NotificationsScreen shows empty state when no notifications',
@@ -73,6 +73,6 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Tiada notifikasi'), findsOneWidget);
+    expect(find.text('No notifications'), findsOneWidget);
   });
 }

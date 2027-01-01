@@ -53,7 +53,7 @@ void main() {
         await tester.tap(find.text('Bekalan kertas A4'));
         await tester.pumpAndSettle();
 
-        expect(find.text('Rekod penghantaran'), findsOneWidget);
+        expect(find.text('Delivery record'), findsOneWidget);
         expect(find.text('TWR-CONTOH-011'), findsOneWidget);
       });
 
@@ -87,23 +87,23 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text(DummyData.specifications[1]).last);
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Seterusnya: Harga'));
+        await tester.tap(find.text('Next: Price'));
         await tester.pumpAndSettle();
 
         // Step 2: Price
-        expect(find.text('Tawaran harga'), findsOneWidget);
-        await tester.tap(find.text('Seterusnya: Dokumen'));
+        expect(find.text('Tender price'), findsOneWidget);
+        await tester.tap(find.text('Next: Documents'));
         await tester.pumpAndSettle();
 
         // Step 3: Upload document
-        expect(find.text('Dokumen tawaran'), findsOneWidget);
-        await tester.tap(find.text('Pilih fail'));
+        expect(find.text('Tender documents'), findsOneWidget);
+        await tester.tap(find.text('Choose file'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Seterusnya: Semak'));
+        await tester.tap(find.text('Next: Review'));
         await tester.pumpAndSettle();
 
         // Step 4: Review & submit
-        expect(find.text('Semak & hantar'), findsOneWidget);
+        expect(find.text('Review & submit'), findsOneWidget);
         expect(find.text('Perabot bilik mesyuarat'), findsOneWidget);
 
         await tester.scrollUntilVisible(
@@ -115,12 +115,12 @@ void main() {
         await tester.tap(find.byType(CheckboxListTile));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Hantar tawaran'));
+        await tester.tap(find.text('Submit tender'));
         await tester.pumpAndSettle();
 
         expect(tendersApi.lastSubmittedInvitationId, 'INV-CONTOH-003');
         expect(tendersApi.lastSubmittedAmount, 1150.00);
-        expect(find.text('Tawaran dihantar'), findsOneWidget);
+        expect(find.text('Tender submitted'), findsOneWidget);
       });
 }
 

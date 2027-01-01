@@ -67,10 +67,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Gagal memuatkan profil syarikat.'),
+      find.text('Failed to load company profile.'),
       findsOneWidget,
     );
-    expect(find.text('Cuba lagi'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 }
 

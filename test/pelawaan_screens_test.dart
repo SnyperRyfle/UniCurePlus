@@ -43,12 +43,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('INV-CONTOH-003'), findsOneWidget);
-    expect(find.text('Telah dilihat'), findsOneWidget);
+    expect(find.text('Viewed'), findsOneWidget);
     expect(find.text('50 rim'), findsNothing);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sediakan tawaran'), findsOneWidget);
+    expect(find.text('Prepare tender'), findsOneWidget);
   });
 
   testWidgets('shows retry state when invitations API fails', (tester) async {
@@ -64,10 +64,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('Pelawaan tidak dapat dimuat daripada server.'),
+      find.text('Unable to load invitations from the server.'),
       findsOneWidget,
     );
-    expect(find.text('Cuba lagi'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
   });
 }
 

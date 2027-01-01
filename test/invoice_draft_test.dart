@@ -114,7 +114,7 @@ void main() {
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Sediakan invois'));
+    await tester.tap(find.text('Prepare invoice'));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byType(DropdownButtonFormField<Order>));
@@ -141,14 +141,14 @@ void main() {
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Hantar invois'),
+      find.text('Submit invoice'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Hantar invois'));
+    await tester.tap(find.text('Submit invoice'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nombor invois ini sudah digunakan'), findsOneWidget);
+    expect(find.text('This invoice number is already in use'), findsOneWidget);
   });
 
   testWidgets('reopens and updates an existing draft', (tester) async {
@@ -171,7 +171,7 @@ void main() {
     await tester.tap(find.text(draft.invoiceNo));
     await tester.pumpAndSettle();
 
-    expect(find.text('Edit draf invois'), findsOneWidget);
+    expect(find.text('Edit invoice draft'), findsOneWidget);
     expect(
       find.text('PO-CONTOH-015 · Bekalan kertas A4'),
       findsOneWidget,
@@ -196,12 +196,12 @@ void main() {
       'INV-DRAFT-REOPEN-UPDATED',
     );
     await tester.scrollUntilVisible(
-      find.text('Kemas kini draf'),
+      find.text('Update draft'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Kemas kini draf'));
+    await tester.tap(find.text('Update draft'));
     await tester.pumpAndSettle();
 
     router.go('/invois');

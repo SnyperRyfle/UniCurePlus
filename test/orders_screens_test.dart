@@ -43,13 +43,13 @@ void main() {
     await tester.tap(find.text('PO-API-001'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Agensi'), findsOneWidget);
+    expect(find.text('Agency'), findsOneWidget);
     expect(find.text('UiTM Shah Alam'), findsOneWidget);
-    expect(find.text('Terima pesanan'), findsOneWidget);
+    expect(find.text('Accept order'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
-    expect(find.text('Pesanan tempatan'), findsOneWidget);
+    expect(find.text('Local orders'), findsOneWidget);
   });
 
   testWidgets('accepts a new order and routes to the accepted screen',
@@ -89,10 +89,10 @@ void main() {
 
     await tester.tap(find.text('PO-API-001'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Terima pesanan'));
+    await tester.tap(find.text('Accept order'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Pesanan diterima'), findsAtLeastNWidgets(1));
+    expect(find.text('Order accepted'), findsAtLeastNWidgets(1));
     expect(find.text('Bekalan ujian'), findsOneWidget);
     expect(find.text('RM125.50'), findsOneWidget);
   });
@@ -110,7 +110,7 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tiada pesanan'), findsOneWidget);
+    expect(find.text('No orders'), findsOneWidget);
   });
 }
 

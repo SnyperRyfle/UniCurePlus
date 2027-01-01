@@ -24,10 +24,10 @@ void main() {
 
     expect(find.text('Pembekal Live Sdn. Bhd.'), findsOneWidget);
     expect(find.text('SSM: 201901234567'), findsOneWidget);
-    expect(find.text('Pelawaan terbuka'), findsOneWidget);
-    expect(find.text('Tawaran aktif'), findsOneWidget);
-    expect(find.text('Pesanan baharu'), findsWidgets);
-    expect(find.text('Invois belum dibayar'), findsOneWidget);
+    expect(find.text('Open invitations'), findsOneWidget);
+    expect(find.text('Active tenders'), findsOneWidget);
+    expect(find.text('New orders'), findsWidgets);
+    expect(find.text('Unpaid invoices'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Bekalan pejabat'), 300);
     expect(find.text('Bekalan pejabat'), findsOneWidget);
@@ -61,9 +61,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Server unavailable'), findsOneWidget);
-    expect(find.text('Cuba lagi'), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
 
-    await tester.tap(find.text('Cuba lagi'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
     expect(find.text('Pembekal Live Sdn. Bhd.'), findsOneWidget);

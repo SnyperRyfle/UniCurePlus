@@ -110,7 +110,7 @@ void main() {
       expect(chain.length, 4);
       expect(
         [tender.title, order.title, invoice.title, paid.title],
-        ['Tawaran', 'Pesanan', 'Invois', 'Dibayar'],
+        ['Tender', 'Order', 'Invoice', 'Paid'],
       );
       expect(paid.previous, same(invoice));
       expect(invoice.previous, same(order));
@@ -171,7 +171,7 @@ void main() {
         role == 'admin' ? '/admin/home' : '/home',
       );
       expect(
-        find.text(role == 'admin' ? 'Dashboard pentadbir' : 'Selamat datang'),
+        find.text(role == 'admin' ? 'Admin dashboard' : 'Welcome'),
         findsOneWidget,
       );
       await tester.pumpWidget(const SizedBox());
@@ -220,19 +220,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Pembekal Mantap'), findsAtLeastNWidgets(1));
-    await tester.tap(find.text('Terima'));
+    await tester.tap(find.text('Accept'));
     await tester.pumpAndSettle();
-    expect(find.text('Semakan tawaran'), findsOneWidget);
-    await tester.tap(find.text('Terima').last);
+    expect(find.text('Tender review'), findsOneWidget);
+    await tester.tap(find.text('Accept').last);
     await tester.pumpAndSettle();
 
     expect(status, 'Berjaya');
-    expect(find.text('Keluarkan pesanan'), findsOneWidget);
+    expect(find.text('Issue order'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Keluarkan pesanan'));
-    await tester.tap(find.text('Keluarkan pesanan'));
+    await tester.ensureVisible(find.text('Issue order'));
+    await tester.tap(find.text('Issue order'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Teruskan'));
+    await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
     expect(hasOrder, isTrue);
@@ -242,7 +242,7 @@ void main() {
     ]);
     expect(ActionHistoryStack.instance.items, hasLength(2));
     expect(
-        ActionHistoryStack.instance.items.first.title, 'Pesanan dikeluarkan');
+        ActionHistoryStack.instance.items.first.title, 'Order issued');
   });
 
   testWidgets('admin can settle an invoice through the FIFO queue',
@@ -275,8 +275,8 @@ void main() {
 
     expect(paid, isTrue);
     expect(submittedBody, {'action': 'mark_paid', 'invoice_id': 'INV-1'});
-    expect(find.text('Dibayar'), findsOneWidget);
-    expect(ActionHistoryStack.instance.peek?.title, 'Invois dibayar');
+    expect(find.text('Paid'), findsOneWidget);
+    expect(ActionHistoryStack.instance.peek?.title, 'Invoice paid');
   });
 
   testWidgets('admin can publish and close an invitation', (tester) async {
@@ -369,18 +369,18 @@ void main() {
 
     expect(find.text('Bekalan kertas A4'), findsOneWidget);
 
-    await tester.tap(find.text('Pelawaan Baharu'));
+    await tester.tap(find.text('New Invitation'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextFormField, 'Tajuk Pelawaan'),
+      find.widgetWithText(TextFormField, 'Invitation Title'),
       'Toner Pencetak',
     );
     await tester.tap(find.text('Pembekal Mantap Sdn. Bhd. (1234567-A)'));
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Terbitkan Pelawaan'));
-    await tester.tap(find.text('Terbitkan Pelawaan'));
+    await tester.ensureVisible(find.text('Publish Invitation'));
+    await tester.tap(find.text('Publish Invitation'));
     await tester.pumpAndSettle();
 
     await tester.drag(find.byType(ListView), const Offset(0, -300));
@@ -389,12 +389,12 @@ void main() {
     
     await tester.drag(find.byType(ListView), const Offset(0, 160));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tutup Pelawaan').first);
+    await tester.tap(find.text('Close Invitation').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Tutup Pelawaan').last);
+    await tester.tap(find.text('Close Invitation').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Tutup'), findsOneWidget);
+    expect(find.text('Closed'), findsOneWidget);
   });
 
 test('order linked list tallies status counts and updates nodes in-place', () {
@@ -505,7 +505,7 @@ test('order linked list tallies status counts and updates nodes in-place', () {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Giliran penghantaran seterusnya: PO-1'), findsOneWidget);
+    expect(find.text('Next delivery in queue: PO-1'), findsOneWidget);
 
     await tester.tap(find.text('PO-1'));
     await tester.pumpAndSettle();
@@ -514,18 +514,18 @@ test('order linked list tallies status counts and updates nodes in-place', () {
     await tester.drag(find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Sahkan penghantaran'));
+    await tester.tap(find.text('Confirm delivery'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Sahkan'));
+    await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
 
     expect(delivered, isTrue);
     expect(submittedBody, {'action': 'deliver', 'order_id': 'PO-1'});
-    expect(find.text('Dihantar'), findsOneWidget);
+    expect(find.text('Dispatched'), findsOneWidget);
     expect(
       ActionHistoryStack.instance.peek?.title,
-      'Penghantaran disahkan (PO-1)',
+      'Delivery confirmed (PO-1)',
     );
   });
 
